@@ -51,6 +51,18 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("CustomerOnly", policy =>
+        policy.RequireRole(AppRoles.Customer));
+
+    options.AddPolicy("StoreOnly", policy =>
+        policy.RequireRole(AppRoles.Store));
+
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole(AppRoles.Admin));
+});
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
