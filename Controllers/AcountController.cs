@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using final_project.Data;
 using final_project.Models;
 using final_project.ViewModels;
+using final_project.Models.Enums;
 
 namespace final_project.Controllers
 {
@@ -71,7 +72,7 @@ namespace final_project.Controllers
             {
                 var roleResult = await _userManager.AddToRoleAsync(
                     account,
-                    "Customer"
+                    AppRoles.Customer
                 );
 
                 if (!roleResult.Succeeded)
@@ -150,7 +151,7 @@ namespace final_project.Controllers
             );
 
             if (account == null ||
-                !await _userManager.IsInRoleAsync(account, "Customer"))
+                !await _userManager.IsInRoleAsync(account, AppRoles.Customer))
             {
                 ModelState.AddModelError(
                     string.Empty,

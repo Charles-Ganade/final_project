@@ -3,6 +3,7 @@ using final_project.Data;
 using final_project.Models;
 using Microsoft.AspNetCore.Identity;
 using DotNetEnv;
+using final_project.Models.Enums;
 
 Env.Load(Path.Combine(
     Directory.GetCurrentDirectory(),
@@ -56,7 +57,7 @@ using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     
-    string[] roles = { "customer", "store", "admin" };
+    string[] roles = { AppRoles.Customer, AppRoles.Store, AppRoles.Admin };
 
     foreach (string role in roles)
     {
