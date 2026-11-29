@@ -38,6 +38,7 @@ namespace final_project.Data
 
                 entity.HasIndex(a => a.NormalizedEmail)
                     .IsUnique()
+                    .HasFilter("[NormalizedEmail] IS NOT NULL")
                     .HasDatabaseName("IX_AspNetUsers_NormalizedEmail");
             });
 
