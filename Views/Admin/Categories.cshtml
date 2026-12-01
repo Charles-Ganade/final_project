@@ -1,0 +1,54 @@
+@model IEnumerable<final_project.Models.Category>
+
+<h2>Manage Categories</h2>
+
+@if (TempData["Success"] != null)
+{
+    <p class="text-success">@TempData["Success"]</p>
+}
+
+@if (TempData["Error"] != null)
+{
+    <p class="text-danger">@TempData["Error"]</p>
+}
+
+<h3>Create Category</h3>
+
+<form asp-action="CreateCategory" method="post">
+    <input name="Name"
+           maxlength="100"
+           placeholder="Category name"
+           required />
+
+    <button type="submit">Create</button>
+</form>
+
+<hr />
+
+<h3>Existing Categories</h3>
+
+@foreach (var category in Model)
+{
+    <div>
+        <form asp-action="EditCategory" method="post">
+            <input type="hidden" name="Id" value="@category.Id" />
+
+            <input name="Name"
+                   value="@category.Name"
+                   maxlength="100"
+                   required />
+
+            <button type="submit">Save</button>
+        </form>
+
+        <form asp-action="DeleteCategory"
+              asp-route-id="@category.Id"
+              method="post"
+              onsubmit="return confirm('Delete this category? It will also be removed from stores using it.');">
+
+            <button type="submit">Delete</button>
+        </form>
+    </div>
+
+    <hr />
+}

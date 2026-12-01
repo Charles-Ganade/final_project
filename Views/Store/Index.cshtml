@@ -1,4 +1,5 @@
-@model final_project.Models.Store
+
+@model final_project.ViewModels.StoreIndexViewModel
 
 <h2>My Store</h2>
 
@@ -7,20 +8,243 @@
     <p class="text-success">@TempData["Success"]</p>
 }
 
-<p><strong>Name:</strong> @Model.Name</p>
-<p><strong>Description:</strong> @Model.Description</p>
-<p><strong>Stall Number:</strong> @Model.StallNumber</p>
-
-@if (!string.IsNullOrEmpty(Model.CoverImageUrl))
+@if (TempData["Error"] != null)
 {
-    <img src="@Model.CoverImageUrl"
-         alt="Store cover"
-         style="max-width: 400px;" />
+    <p class="text-danger">@TempData["Error"]</p>
 }
 
 <form asp-controller="Account" asp-action="Logout" method="post">
     <button type="submit" class="btn btn-link">Logout</button>
 </form>
 
+<h3>Store Profile</h3>
+
+<p><strong>Name:</strong> @Model.Store.Name</p>
+<p><strong>Description:</strong> @Model.Store.Description</p>
+<p><strong>Stall Number:</strong> @Model.Store.StallNumber</p>
+
 <a asp-action="EditProfile">Edit Profile</a>
 <a asp-action="RegistrationStatus">Registration Status</a>
+
+<hr />
+
+<h3>Add New Item</h3>
+
+<form asp-action="CreateItem" method="post">
+    <div>
+        <label asp-for="NewItem.Name">Item Name</label>
+        <input asp-for="NewItem.Name" required />
+    </div>
+
+    <div>
+        <label asp-for="NewItem.Description">Description</label>
+        <textarea asp-for="NewItem.Description"></textarea>
+    </div>
+
+    <div>
+        <label asp-for="NewItem.Price">Price</label>
+        <input asp-for="NewItem.Price"
+               type="number"
+               min="0"
+               step="0.01"
+               required />
+    </div>
+
+    <div>
+        <label asp-for="NewItem.ImageUrl">Image URL</label>
+        <input asp-for="NewItem.ImageUrl" type="url" />
+    </div>
+
+    <div>
+        <label asp-for="NewItem.IsAvailable">Available</label>
+        <input asp-for="NewItem.IsAvailable" />
+    </div>
+
+    <button type="submit">Add Item</button>
+</form>
+
+<hr />
+
+<h3>My Items</h3>
+
+@if (!Model.Store.Items.Any())
+{
+    <p>You haven't added any items yet.</p>
+}
+else
+{
+    @foreach (var item in Model.Store.Items.OrderBy(i => i.Name))
+    {
+        <div class="item-card">
+            <h4>@item.Name</h4>
+
+            @if (!string.IsNullOrEmpty(item.ImageUrl))
+            {
+                <img src="@item.ImageUrl"
+                     alt="@item.Name"
+                     style="max-width: 200px;" />
+            }
+
+            <p>@item.Description</p>
+            <p>Price: @item.Price.ToString("N2")</p>
+            <p>
+                Availability:
+                @(item.IsAvailable ? "Available" : "Unavailable")
+            </p>
+
+            <details>
+                <summary>Edit Item</summary>
+
+                <form asp-action="EditItem"
+                      asp-route-id="@item.Id"
+                      method="post">
+
+                    <div>
+                        <label for="name-@item.Id">Item Name</label>
+                        <input id="name-@item.Id"
+                               name="Name"
+                               value="@item.Name"
+                               required
+                               maxlength="150" />
+                    </div>
+
+                    <div>
+                        <label for="description-@item.Id">Description</label>
+                        <textarea id="description-@item.Id"
+                                  name="Description"
+                                  maxlength="1000">@item.Description</textarea>
+                    </div>
+
+                    <div>
+                        <label for="price-@item.Id">Price</label>
+                        <input id="price-@item.Id"
+                               name="Price"
+                               type="number"
+                               min="0"
+                               step="0.01"
+                               value="@item.Price"
+                               required />
+                    </div>
+
+                    <div>
+                        <label for="image-@item.Id">Image URL</label>
+                        <input id="image-@item.Id"
+                               name="ImageUrl"
+                               type="url"
+                               value="@item.ImageUrl"
+                               maxlength="2048" />
+                    </div>
+
+                    <div>
+                        <label for="available-@item.Id">Available</label>
+                        <input id="available-@item.Id"
+                               name="IsAvailable"
+                               type="checkbox"
+                               value="true"
+                               checked="@item.IsAvailable" />
+                        <input name="IsAvailable" type="hidden" value="false" />
+                    </div>
+
+                    <button type="submit">Save Changes</button>
+                </form>
+            </details>
+
+            <form asp-action="ToggleItemAvailability"
+                  asp-route-id="@item.Id"
+                  method="post">
+                <button type="submit">
+                    @(item.IsAvailable ? "Mark Unavailable" : "Mark Available")
+                </button>
+            </form>
+
+            <form asp-action="DeleteItem"
+                  asp-route-id="@item.Id"
+                  method="post"
+                  onsubmit="return confirm('Are you sure you want to delete this item?');">
+                <button type="submit">Delete Item</button>
+            </form>
+        </div>
+
+        <hr />
+    }
+}
+
+
+<hr />
+
+<h3>Store Categories</h3>
+
+<form asp-action="UpdateCategories" method="post">
+    @if (!Model.AvailableCategories.Any())
+    {
+        <p>No categories are currently available.</p>
+    }
+    else
+    {
+        @foreach (var category in Model.AvailableCategories)
+        {
+            <div>
+                <label>
+                    <input type="checkbox"
+                           name="selectedCategoryIds"
+                           value="@category.Id"
+                           checked="@Model.SelectedCategoryIds.Contains(category.Id)" />
+
+                    @category.Name
+                </label>
+            </div>
+        }
+    }
+
+    <button type="submit">Save Categories</button>
+</form>
+
+<hr />
+
+<h3>Operating Hours</h3>
+
+<form asp-action="UpdateHours" method="post">
+    @for (int i = 0; i < Model.Hours.Count; i++)
+    {
+        var hour = Model.Hours[i];
+
+        <div>
+            <h4>@hour.DayOfWeek</h4>
+
+            <input type="hidden"
+                   name="Hours[@i].DayOfWeek"
+                   value="@((int)hour.DayOfWeek)" />
+
+            <label>
+                <input type="checkbox"
+                       name="Hours[@i].IsClosed"
+                       value="true"
+                       checked="@hour.IsClosed" />
+
+                Closed
+            </label>
+
+            <input type="hidden"
+                   name="Hours[@i].IsClosed"
+                   value="false" />
+
+            <div>
+                <label>Opening Time</label>
+                <input type="time"
+                       name="Hours[@i].OpenTime"
+                       value="@(hour.OpenTime?.ToString("HH:mm"))" />
+            </div>
+
+            <div>
+                <label>Closing Time</label>
+                <input type="time"
+                       name="Hours[@i].CloseTime"
+                       value="@(hour.CloseTime?.ToString("HH:mm"))" />
+            </div>
+        </div>
+
+        <hr />
+    }
+
+    <button type="submit">Save Operating Hours</button>
+</form>

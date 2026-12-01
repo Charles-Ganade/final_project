@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using final_project.Data;
 using final_project.Models;
 using final_project.Models.Enums;
+using final_project.ViewModels;
 
 namespace final_project.Controllers
 {
@@ -165,6 +166,86 @@ namespace final_project.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(StoreDetails), new { id });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Categories()
+        {
+            var categories = await _context.Categories
+                .OrderBy(c => c.Name)
+                .ToListAsync();
+
+            return View(categories);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateCategory(CategoryViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return RedirectToAction(nameof(Categories));
+
+            var name = model.Name.Trim();
+
+            if (await _context.Categories.AnyAsync(c => c.Name == name))
+            {
+                TempData["Error"] = "That category already exists.";
+                return RedirectToAction(nameof(Categories));
+            }
+
+            _context.Categories.Add(new Category { Name = name });
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Category created.";
+            return RedirectToAction(nameof(Categories));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditCategory(CategoryViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return RedirectToAction(nameof(Categories));
+
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.Id == model.Id);
+
+            if (category == null)
+                return NotFound();
+
+            var name = model.Name.Trim();
+
+            if (await _context.Categories.AnyAsync(
+                c => c.Id != model.Id && c.Name == name))
+            {
+                TempData["Error"] = "That category name is already in use.";
+                return RedirectToAction(nameof(Categories));
+            }
+
+            category.Name = name;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Category updated.";
+            return RedirectToAction(nameof(Categories));
+        }
+
+        // POST: /Admin/DeleteCategory
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteCategory(int id)
+        {
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (category == null)
+                return NotFound();
+
+            _context.Categories.Remove(category);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Category deleted.";
+            return RedirectToAction(nameof(Categories));
         }
     }
 }
