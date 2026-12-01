@@ -1,0 +1,26 @@
+using Microsoft.AspNetCore.Identity;
+
+namespace final_project.Services
+{
+    public interface IAccountService
+    {
+        Task<IdentityResult> RegisterCustomerAsync(
+            string email,
+            string password,
+            string displayName);
+
+        Task<IdentityResult> RegisterStoreAsync(
+            string email,
+            string password,
+            string storeName,
+            string? description,
+            int? stallNumber);
+
+        Task<AccountLoginResult> LoginAsync(
+            string email,
+            string password,
+            bool rememberMe);
+
+        Task LogoutAsync();
+    }
+}
