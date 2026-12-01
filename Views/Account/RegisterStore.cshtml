@@ -1,0 +1,53 @@
+@model final_project.ViewModels.StoreRegisterViewModel
+@* TEMPORARY *@
+<h2>Register Your Store</h2>
+
+<form asp-action="RegisterStore" method="post">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="StoreName"></label>
+        <input asp-for="StoreName" class="form-control" />
+        <span asp-validation-for="StoreName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="form-control" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword"></label>
+        <input asp-for="ConfirmPassword" class="form-control" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description"></label>
+        <textarea asp-for="Description" class="form-control"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="StallNumber"></label>
+        <input asp-for="StallNumber" type="number" class="form-control" />
+        <span asp-validation-for="StallNumber" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Register Store
+    </button>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

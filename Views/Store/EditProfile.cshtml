@@ -1,0 +1,38 @@
+@model final_project.ViewModels.StoreProfileViewModel
+
+<h2>Edit Store Profile</h2>
+
+<form asp-action="EditProfile" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div>
+        <label asp-for="Name"></label>
+        <input asp-for="Name" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div>
+        <label asp-for="Description"></label>
+        <textarea asp-for="Description"></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div>
+        <label asp-for="CoverImageUrl"></label>
+        <input asp-for="CoverImageUrl" />
+        <span asp-validation-for="CoverImageUrl" class="text-danger"></span>
+    </div>
+
+    <div>
+        <label asp-for="StallNumber"></label>
+        <input asp-for="StallNumber" type="number" />
+        <span asp-validation-for="StallNumber" class="text-danger"></span>
+    </div>
+
+    <button type="submit">Save Changes</button>
+    <a asp-action="Index">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

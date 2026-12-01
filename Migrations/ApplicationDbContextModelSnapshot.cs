@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125072721_AddStoreRatings";
+    public override string LastMigrationId => "20261201020008_AddStoreReviewHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -439,6 +439,41 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("final_project.Models.StoreReview", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("Action")
+                    .HasColumnType("int");
+
+                b.Property<string>("AdminAccountId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<string>("StoreId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AdminAccountId");
+
+                b.HasIndex("StoreId", "CreatedAt");
+
+                b.ToTable("StoreReviews");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -579,6 +614,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Store");
             });
 
+        modelBuilder.Entity("final_project.Models.StoreReview", b =>
+            {
+                b.HasOne("final_project.Models.Account", "Admin")
+                    .WithMany()
+                    .HasForeignKey("AdminAccountId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("final_project.Models.Store", "Store")
+                    .WithMany("Reviews")
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.Navigation("Admin");
+
+                b.Navigation("Store");
+            });
+
         modelBuilder.Entity("final_project.Models.Account", b =>
             {
                 b.Navigation("Customer");
@@ -601,6 +655,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Items");
 
                 b.Navigation("Ratings");
+
+                b.Navigation("Reviews");
 
                 b.Navigation("StoreCategories");
 

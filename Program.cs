@@ -78,6 +78,47 @@ using (var scope = app.Services.CreateScope())
             await roleManager.CreateAsync(new IdentityRole(role));
         }
     }
+
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<Account>>();
+
+    var adminEmail = builder.Configuration["AdminSeed:Email"];
+    var adminPassword = builder.Configuration["AdminSeed:Password"];
+
+    if (!string.IsNullOrWhiteSpace(adminEmail) &&
+        !string.IsNullOrWhiteSpace(adminPassword))
+    {
+        var admin = await userManager.FindByEmailAsync(adminEmail);
+
+        if (admin == null)
+        {
+            admin = new Account
+            {
+                UserName = adminEmail,
+                Email = adminEmail,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var result = await userManager.CreateAsync(admin, adminPassword);
+
+            if (!result.Succeeded)
+            {
+                throw new Exception(
+                    "Admin creation failed: " +
+                    string.Join("; ", result.Errors.Select(e => e.Description)));
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(admin, AppRoles.Admin))
+        {
+            var result = await userManager.AddToRoleAsync(admin, AppRoles.Admin);
+
+            if (!result.Succeeded)
+            {
+                throw new Exception("Failed to assign Admin role.");
+            }
+        }
+    }
 }
 
 if (!app.Environment.IsDevelopment())

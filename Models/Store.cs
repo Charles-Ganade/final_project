@@ -36,5 +36,7 @@ namespace final_project.Models
         public ICollection<StoreHour> StoreHours { get; set; } = new List<StoreHour>();
 
         public ICollection<StoreRating> Ratings { get; set; } = new List<StoreRating>();
+
+        public ICollection<StoreReview> Reviews { get; set; } = new List<StoreReview>();
     }
 }

@@ -1,0 +1,35 @@
+@model IEnumerable<final_project.Models.Store>
+
+<h2>Pending Store Registrations</h2>
+
+@if (!Model.Any())
+{
+    <p>There are no pending registrations.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Store Name</th>
+                <th>Stall Number</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var store in Model)
+            {
+                <tr>
+                    <td>@store.Name</td>
+                    <td>@store.StallNumber</td>
+                    <td>
+                        <a asp-action="StoreDetails"
+                           asp-route-id="@store.AccountId">
+                            Review
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
