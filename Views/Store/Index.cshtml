@@ -1,0 +1,26 @@
+@model final_project.Models.Store
+
+<h2>My Store</h2>
+
+@if (TempData["Success"] != null)
+{
+    <p class="text-success">@TempData["Success"]</p>
+}
+
+<p><strong>Name:</strong> @Model.Name</p>
+<p><strong>Description:</strong> @Model.Description</p>
+<p><strong>Stall Number:</strong> @Model.StallNumber</p>
+
+@if (!string.IsNullOrEmpty(Model.CoverImageUrl))
+{
+    <img src="@Model.CoverImageUrl"
+         alt="Store cover"
+         style="max-width: 400px;" />
+}
+
+<form asp-controller="Account" asp-action="Logout" method="post">
+    <button type="submit" class="btn btn-link">Logout</button>
+</form>
+
+<a asp-action="EditProfile">Edit Profile</a>
+<a asp-action="RegistrationStatus">Registration Status</a>

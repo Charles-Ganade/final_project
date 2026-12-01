@@ -1,0 +1,35 @@
+@using final_project.Models.Enums
+@model final_project.Models.Store
+
+<form asp-controller="Account" asp-action="Logout" method="post">
+    <button type="submit" class="btn btn-link">Log Out</button>
+</form>
+
+<h2>Store Registration Status</h2>
+
+<p><strong>Store:</strong> @Model.Name</p>
+
+@if (Model.ApprovalStatus == StoreApprovalStatus.Pending)
+{
+    <p>Your store registration is awaiting administrator approval.</p>
+}
+else if (Model.ApprovalStatus == StoreApprovalStatus.Approved)
+{
+    <p>Your store has been approved.</p>
+}
+else if (Model.ApprovalStatus == StoreApprovalStatus.Rejected)
+{
+    <p>Your store registration was rejected.</p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+    {
+        <p>Reason: @Model.RejectionReason</p>
+    }
+}
+else if (Model.ApprovalStatus == StoreApprovalStatus.Suspended)
+{
+    <p>Your store has been suspended. Please contact an administrator.</p>
+}
+
+
+<a asp-action="Index">Back to Store</a>

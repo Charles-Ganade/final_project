@@ -26,6 +26,8 @@ namespace final_project.Data
 
         public DbSet<StoreRating> StoreRatings => Set<StoreRating>();
 
+        public DbSet<StoreReview> StoreReviews => Set<StoreReview>();
+
         protected override void OnModelCreating(
             ModelBuilder builder)
         {
@@ -230,6 +232,26 @@ namespace final_project.Data
                         "CK_StoreRatings_Score_Range",
                         "[Score] >= 1 AND [Score] <= 5"
                     ));
+            });
+
+            builder.Entity<StoreReview>(entity =>
+            {
+                entity.HasKey(r => r.Id);
+
+                entity.Property(r => r.Reason)
+                    .HasMaxLength(1000);
+
+                entity.HasOne(r => r.Store)
+                    .WithMany(s => s.Reviews)
+                    .HasForeignKey(r => r.StoreId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne(r => r.Admin)
+                    .WithMany()
+                    .HasForeignKey(r => r.AdminAccountId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasIndex(r => new { r.StoreId, r.CreatedAt });
             });
         }
     }

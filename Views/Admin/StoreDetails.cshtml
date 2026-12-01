@@ -1,0 +1,90 @@
+@model final_project.Models.Store
+@using final_project.Models.Enums
+
+<h2>Store Review</h2>
+
+@if (TempData["Error"] != null)
+{
+    <p class="text-danger">@TempData["Error"]</p>
+}
+
+<dl>
+    <dt>Store Name</dt>
+    <dd>@Model.Name</dd>
+
+    <dt>Description</dt>
+    <dd>@Model.Description</dd>
+
+    <dt>Stall Number</dt>
+    <dd>@Model.StallNumber</dd>
+
+    <dt>Status</dt>
+    <dd>@Model.ApprovalStatus</dd>
+
+    <dt>Latest Rejection Reason</dt>
+    <dd>@Model.RejectionReason</dd>
+
+    <dt>Last Reviewed</dt>
+    <dd>@Model.ReviewedAt</dd>
+</dl>
+
+@if (Model.ApprovalStatus == StoreApprovalStatus.Pending)
+{
+    <form asp-action="ApproveStore"
+          asp-route-id="@Model.AccountId"
+          method="post">
+        <button type="submit">Approve Store</button>
+    </form>
+
+    <form asp-action="RejectStore"
+          asp-route-id="@Model.AccountId"
+          method="post">
+        <label for="reason">Rejection reason</label>
+        <textarea id="reason" name="reason"
+                  maxlength="1000" required></textarea>
+        <button type="submit">Reject Store</button>
+    </form>
+}
+
+@if (Model.ApprovalStatus == StoreApprovalStatus.Approved)
+{
+    <form asp-action="SuspendStore"
+          asp-route-id="@Model.AccountId"
+          method="post">
+        <label for="reason">Suspension reason (optional)</label>
+        <textarea id="reason" name="reason"
+                  maxlength="1000"></textarea>
+        <button type="submit">Suspend Store</button>
+    </form>
+}
+
+<h3>Review History</h3>
+
+@if (!Model.Reviews.Any())
+{
+    <p>No review history yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Action</th>
+                <th>Administrator</th>
+                <th>Date</th>
+                <th>Reason</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var review in Model.Reviews.OrderByDescending(r => r.CreatedAt))
+            {
+                <tr>
+                    <td>@review.Action</td>
+                    <td>@review.Admin.Email</td>
+                    <td>@review.CreatedAt.ToLocalTime()</td>
+                    <td>@review.Reason</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
