@@ -1,0 +1,242 @@
+@using final_project.Models.Enums
+
+@model final_project.Models.ViewModels.PublicStoreDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container mt-4">
+    <a asp-controller="Home" asp-action="Index"
+       class="btn btn-outline-secondary mb-4">
+        Back to Stores
+    </a>
+
+    @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+    {
+        <img src="@Model.CoverImageUrl"
+             alt="@Model.Name"
+             class="img-fluid rounded mb-4"
+             style="width: 100%; max-height: 350px; object-fit: cover;" />
+    }
+
+    <h1>@Model.Name</h1>
+
+    @if (Model.StallNumber.HasValue)
+    {
+        <p class="text-muted">Stall @Model.StallNumber</p>
+    }
+
+    <p>@Model.Description</p>
+
+    <p>
+        @if (Model.RatingCount > 0)
+        {
+            <strong>@Model.AverageRating.ToString("0.0") / 5</strong>
+            <span class="text-muted">
+                (@Model.RatingCount ratings)
+            </span>
+        }
+        else
+        {
+            <span class="text-muted">No ratings yet</span>
+        }
+    </p>
+
+    <h4>Categories</h4>
+    <div class="mb-4">
+        @foreach (var category in Model.Categories)
+        {
+            <span class="badge bg-secondary me-1">@category</span>
+        }
+    </div>
+
+    <hr />
+
+    <h3>Opening Hours</h3>
+
+    @if (Model.Hours.Count == 0)
+    {
+        <p>Opening hours have not been provided.</p>
+    }
+    else
+    {
+        <table class="table">
+            <tbody>
+                @foreach (var hour in Model.Hours)
+                {
+                    <tr>
+                        <td>@hour.DayOfWeek</td>
+                        <td>
+                            @if (hour.IsClosed)
+                            {
+                                <span>Closed</span>
+                            }
+                            else
+                            {
+                                <span>
+                                    @hour.OpenTime?.ToString("hh:mm tt")
+                                    -
+                                    @hour.CloseTime?.ToString("hh:mm tt")
+                                </span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <hr />
+
+    <h3>Menu</h3>
+
+    @if (Model.Items.Count == 0)
+    {
+        <p>This store has no available items at the moment.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var item in Model.Items)
+            {
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl"
+                                 class="card-img-top"
+                                 alt="@item.Name"
+                                 style="height: 180px; object-fit: cover;" />
+                        }
+
+                        <div class="card-body">
+                            <h5 class="card-title">@item.Name</h5>
+
+                            <p class="card-text">@item.Description</p>
+
+                            <strong>₱@item.Price.ToString("N2")</strong>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+
+    <hr />
+
+    <h3>Customer Ratings</h3>
+
+    @if (TempData["RatingError"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["RatingError"]
+        </div>
+    }
+
+    @if (User.IsInRole(AppRoles.Customer))
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                @if (Model.MyRating != null)
+                {
+                    <h5>Edit Your Rating</h5>
+                }
+                else
+                {
+                    <h5>Rate This Store</h5>
+                }
+
+                <form asp-controller="Home"
+                    asp-action="SaveRating"
+                    asp-route-id="@Model.Id"
+                    method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label" for="Score">
+                            Your Rating
+                        </label>
+
+                        <select id="Score"
+                                name="Score"
+                                class="form-select"
+                                required>
+                            <option value="">Select a rating</option>
+
+                            @for (int score = 1; score <= 5; score++)
+                            {
+                                <option value="@score"
+                                        selected="@(Model.MyRating?.Score == score)">
+                                    @score / 5
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="Comment">
+                            Comment (Optional)
+                        </label>
+
+                        <textarea id="Comment"
+                                name="Comment"
+                                class="form-control"
+                                rows="3"
+                                maxlength="1000">@Model.MyRating?.Comment</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        @(Model.MyRating != null ? "Update Rating" : "Submit Rating")
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <p>
+            <a asp-controller="Account" asp-action="Login">
+                Log in
+            </a>
+            as a customer to rate this store.
+        </p>
+    }
+
+    @if (Model.Ratings.Count == 0)
+    {
+        <p>No customer ratings yet.</p>
+    }
+    else
+    {
+        @foreach (var rating in Model.Ratings)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6>@rating.CustomerName</h6>
+
+                    <p class="mb-1">
+                        <strong>@rating.Score / 5</strong>
+                    </p>
+
+                    @if (!string.IsNullOrWhiteSpace(rating.Comment))
+                    {
+                        <p>@rating.Comment</p>
+                    }
+
+                    <small class="text-muted">
+                        @rating.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")
+
+                        @if (rating.UpdatedAt.HasValue)
+                        {
+                            <span>(Edited)</span>
+                        }
+                    </small>
+                </div>
+            </div>
+        }
+    }
+
+</div>
