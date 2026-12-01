@@ -1,14 +1,163 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model final_project.Models.ViewModels.HomeIndexViewModel
+
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container mt-5">
+    <div class="text-center mb-5">
+        <h1>Discover Food Stores</h1>
+        <p class="lead">
+            Explore food stores, browse menus, and find something you like.
+        </p>
+    </div>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-controller="Home" asp-action="Index" method="get" class="mb-5">
+            <div class="row g-2 mb-3">
+                <div class="col-md-8">
+                    <input type="text"
+                        name="search"
+                        value="@Model.SearchTerm"
+                        class="form-control"
+                        placeholder="Search stores or menu items..." />
+                </div>
+
+                <div class="col-md-4">
+                    <select name="categoryMatchMode" class="form-select">
+                        <option value="or"
+                                selected="@(Model.CategoryMatchMode == "or" ? "selected" : null)">
+                            Match ANY included category (OR)
+                        </option>
+
+                        <option value="and"
+                                selected="@(Model.CategoryMatchMode == "and" ? "selected" : null)">
+                            Match ALL included categories (AND)
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <h5>Category Filters</h5>
+
+            <p class="text-muted">
+                Include categories you want to find, or exclude categories you want to avoid.
+            </p>
+
+            <div class="row">
+                @foreach (var category in Model.Categories)
+                {
+                    <div class="col-md-4 col-lg-3 mb-3">
+                        <label class="form-label">
+                            @category.Name
+                        </label>
+
+                        <select name="categoryFilters" class="form-select">
+                            <option value=""
+                                    selected="@(category.Selection == "" ? "selected" : null)">
+                                Any
+                            </option>
+
+                            <option value="include:@category.Id"
+                                    selected="@(category.Selection == "include" ? "selected" : null)">
+                                Include
+                            </option>
+
+                            <option value="exclude:@category.Id"
+                                    selected="@(category.Selection == "exclude" ? "selected" : null)">
+                                Exclude
+                            </option>
+                        </select>
+                    </div>
+                }
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Apply Filters
+            </button>
+
+            <a asp-controller="Home"
+            asp-action="Index"
+            class="btn btn-outline-secondary">
+                Clear Filters
+            </a>
+        </form>
+        <h2 class="mb-4">Available Stores</h2>
+
+        @if (Model.Stores.Count == 0)
+        {
+            <p>No stores are available at the moment.</p>
+        }
+        else
+        {
+            <div class="row">
+                @foreach (var store in Model.Stores)
+                {
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100">
+                            @if (!string.IsNullOrWhiteSpace(store.CoverImageUrl))
+                            {
+                                <img src="@store.CoverImageUrl"
+                                    class="card-img-top"
+                                    alt="@store.Name"
+                                    style="height: 200px; object-fit: cover;" />
+                            }
+
+                            <div class="card-body">
+                                <h5 class="card-title">@store.Name</h5>
+
+                                @if (store.StallNumber.HasValue)
+                                {
+                                    <p class="text-muted">
+                                        Stall @store.StallNumber
+                                    </p>
+                                }
+
+                                <p class="card-text">
+                                    @(string.IsNullOrWhiteSpace(store.Description)
+                                        ? "No description available."
+                                        : store.Description)
+                                </p>
+
+                                <p>
+                                    @if (store.RatingCount > 0)
+                                    {
+                                        <strong>@store.AverageRating.ToString("0.0") / 5</strong>
+                                        <span class="text-muted">
+                                            (@store.RatingCount ratings)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No ratings yet</span>
+                                    }
+                                </p>
+
+                                <div class="mb-3">
+                                    @foreach (var category in store.Categories)
+                                    {
+                                        <span class="badge bg-secondary me-1">
+                                            @category
+                                        </span>
+                                    }
+                                </div>
+
+                                <a asp-controller="Home"
+                                asp-action="StoreDetails"
+                                asp-route-id="@store.Id"
+                                class="btn btn-primary">
+                                    View Store
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <p>paayos</p>
+    }
 </div>
-
-@* TEMPORARY *@
-
-<a asp-controller="Account" asp-action="Login">Login</a>
-<a asp-controller="Account" asp-action="Register">Register</a>
-<a asp-controller="Account" asp-action="RegisterStore">Register (Store)</a>
