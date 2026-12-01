@@ -4,6 +4,7 @@ using final_project.Models;
 using Microsoft.AspNetCore.Identity;
 using DotNetEnv;
 using final_project.Models.Enums;
+using final_project.Services;
 
 Env.Load(Path.Combine(
     Directory.GetCurrentDirectory(),
@@ -15,6 +16,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IHomeService, HomeService>();
+builder.Services.AddScoped<IStoreService, StoreService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
