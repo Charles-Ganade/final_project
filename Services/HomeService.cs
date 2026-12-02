@@ -10,13 +10,16 @@ namespace final_project.Services
     public class HomeService : IHomeService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IFileStorage _fileStorage;
         private readonly ILogger<HomeService> _logger;
 
         public HomeService(
             ApplicationDbContext context,
+            IFileStorage fileStorage,
             ILogger<HomeService> logger)
         {
             _context = context;
+            _fileStorage = fileStorage;
             _logger = logger;
         }
 
@@ -100,6 +103,7 @@ namespace final_project.Services
                 .Include(store => store.StoreCategories)
                     .ThenInclude(category => category.Category)
                 .Include(store => store.Ratings)
+                .Include(store => store.CoverImageFile)
                 .OrderBy(store => store.Name)
                 .ToListAsync();
 
@@ -107,6 +111,31 @@ namespace final_project.Services
                 .AsNoTracking()
                 .OrderBy(category => category.Name)
                 .ToListAsync();
+
+            var storeViewModels = new List<PublicStoreViewModel>();
+
+            foreach (var store in stores)
+            {
+                storeViewModels.Add(new PublicStoreViewModel
+                {
+                    Id = store.AccountId,
+                    Name = store.Name,
+                    Description = store.Description,
+                    CoverImageUrl = store.CoverImageFile is
+                        { Status: StoredFileStatus.Active } coverImage
+                        ? (await _fileStorage.GetReadUriAsync(coverImage.BlobName))
+                            .ToString()
+                        : null,
+                    StallNumber = store.StallNumber,
+                    AverageRating = store.Ratings.Any()
+                        ? store.Ratings.Average(rating => (double)rating.Score)
+                        : 0,
+                    RatingCount = store.Ratings.Count,
+                    Categories = store.StoreCategories
+                        .Select(category => category.Category.Name)
+                        .ToList()
+                });
+            }
 
             return new HomeIndexViewModel
             {
@@ -124,21 +153,7 @@ namespace final_project.Services
                         Selection = selection?.Selection ?? ""
                     };
                 }).ToList(),
-                Stores = stores.Select(store => new PublicStoreViewModel
-                {
-                    Id = store.AccountId,
-                    Name = store.Name,
-                    Description = store.Description,
-                    CoverImageUrl = store.CoverImageUrl,
-                    StallNumber = store.StallNumber,
-                    AverageRating = store.Ratings.Any()
-                        ? store.Ratings.Average(rating => (double)rating.Score)
-                        : 0,
-                    RatingCount = store.Ratings.Count,
-                    Categories = store.StoreCategories
-                        .Select(category => category.Category.Name)
-                        .ToList()
-                }).ToList()
+                Stores = storeViewModels
             };
         }
 
@@ -154,9 +169,11 @@ namespace final_project.Services
                 .Include(store => store.StoreCategories)
                     .ThenInclude(category => category.Category)
                 .Include(store => store.Items)
+                    .ThenInclude(item => item.ImageFile)
                 .Include(store => store.StoreHours)
                 .Include(store => store.Ratings)
                     .ThenInclude(rating => rating.Customer)
+                .Include(store => store.CoverImageFile)
                 .FirstOrDefaultAsync();
 
             if (store == null)
@@ -172,7 +189,10 @@ namespace final_project.Services
                 Id = store.AccountId,
                 Name = store.Name,
                 Description = store.Description,
-                CoverImageUrl = store.CoverImageUrl,
+                CoverImageUrl = store.CoverImageFile is
+                    { Status: StoredFileStatus.Active } coverImage
+                    ? (await _fileStorage.GetReadUriAsync(coverImage.BlobName)).ToString()
+                    : null,
                 StallNumber = store.StallNumber,
                 AverageRating = store.Ratings.Any()
                     ? store.Ratings.Average(rating => (double)rating.Score)
@@ -181,18 +201,7 @@ namespace final_project.Services
                 Categories = store.StoreCategories
                     .Select(category => category.Category.Name)
                     .ToList(),
-                Items = store.Items
-                    .Where(item => item.IsAvailable)
-                    .OrderBy(item => item.Name)
-                    .Select(item => new PublicItemViewModel
-                    {
-                        Id = item.Id,
-                        Name = item.Name,
-                        Description = item.Description,
-                        Price = item.Price,
-                        ImageUrl = item.ImageUrl
-                    })
-                    .ToList(),
+                Items = await GetPublicItemsAsync(store.Items),
                 Hours = store.StoreHours
                     .OrderBy(hour => hour.DayOfWeek)
                     .Select(hour => new PublicStoreHourViewModel
@@ -222,6 +231,33 @@ namespace final_project.Services
                         Comment = myRating.Comment
                     }
             };
+        }
+
+        private async Task<List<PublicItemViewModel>> GetPublicItemsAsync(
+            IEnumerable<Item> items)
+        {
+            var viewModels = new List<PublicItemViewModel>();
+
+            foreach (var item in items
+                .Where(item => item.IsAvailable)
+                .OrderBy(item => item.Name))
+            {
+                var imageUrl = item.ImageFile is
+                    { Status: StoredFileStatus.Active } image
+                    ? (await _fileStorage.GetReadUriAsync(image.BlobName)).ToString()
+                    : null;
+
+                viewModels.Add(new PublicItemViewModel
+                {
+                    Id = item.Id,
+                    Name = item.Name,
+                    Description = item.Description,
+                    Price = item.Price,
+                    ImageUrl = imageUrl
+                });
+            }
+
+            return viewModels;
         }
 
         public async Task<RatingSaveResult> SaveRatingAsync(

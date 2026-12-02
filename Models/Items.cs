@@ -12,7 +12,9 @@ namespace final_project.Models
 
         public decimal Price { get; set; }
 
-        public string? ImageUrl { get; set; }
+        public Guid? ImageFileId { get; set; }
+
+        public FileMetadata? ImageFile { get; set; }
 
         public bool IsAvailable { get; set; } = true;
 

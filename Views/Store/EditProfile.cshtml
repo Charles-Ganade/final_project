@@ -18,12 +18,6 @@
     </div>
 
     <div>
-        <label asp-for="CoverImageUrl"></label>
-        <input asp-for="CoverImageUrl" />
-        <span asp-validation-for="CoverImageUrl" class="text-danger"></span>
-    </div>
-
-    <div>
         <label asp-for="StallNumber"></label>
         <input asp-for="StallNumber" type="number" />
         <span asp-validation-for="StallNumber" class="text-danger"></span>
@@ -31,6 +25,34 @@
 
     <button type="submit">Save Changes</button>
     <a asp-action="Index">Cancel</a>
+</form>
+
+<h3>Store cover image</h3>
+
+@if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+{
+    <img src="@Model.CoverImageUrl"
+         alt="Store cover image"
+         style="max-width: 400px;" />
+
+    <form asp-controller="StoreImages"
+          asp-action="RemoveCover"
+          method="post">
+        <button type="submit">Remove image</button>
+    </form>
+}
+
+<form asp-controller="StoreImages"
+      asp-action="UploadCover"
+      method="post"
+      enctype="multipart/form-data">
+    <label for="cover-image">Upload cover image</label>
+    <input id="cover-image"
+           name="file"
+           type="file"
+           accept="image/jpeg,image/png,image/webp"
+           required />
+    <button type="submit">Upload image</button>
 </form>
 
 @section Scripts {

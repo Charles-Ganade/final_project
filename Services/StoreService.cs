@@ -2,16 +2,21 @@ using Microsoft.EntityFrameworkCore;
 using final_project.Data;
 using final_project.Models;
 using final_project.ViewModels;
+using final_project.Models.Enums;
 
 namespace final_project.Services
 {
     public class StoreService : IStoreService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IFileStorage _fileStorage;
 
-        public StoreService(ApplicationDbContext context)
+        public StoreService(
+            ApplicationDbContext context,
+            IFileStorage fileStorage)
         {
             _context = context;
+            _fileStorage = fileStorage;
         }
 
         public async Task<StoreIndexViewModel?> GetIndexViewModelAsync(
@@ -19,7 +24,9 @@ namespace final_project.Services
         {
             var store = await _context.Stores
                 .Include(store => store.Items)
+                    .ThenInclude(item => item.ImageFile)
                 .Include(store => store.StoreCategories)
+                .Include(store => store.CoverImageFile)
                 .FirstOrDefaultAsync(store => store.AccountId == accountId);
 
             if (store == null)
@@ -32,6 +39,11 @@ namespace final_project.Services
             return new StoreIndexViewModel
             {
                 Store = store,
+                CoverImageUrl = store.CoverImageFile is
+                    { Status: StoredFileStatus.Active } coverImage
+                    ? (await _fileStorage.GetReadUriAsync(coverImage.BlobName)).ToString()
+                    : null,
+                ItemImageUrls = await GetItemImageUrlsAsync(store.Items),
                 AvailableCategories = await _context.Categories
                     .OrderBy(category => category.Name)
                     .ToListAsync(),
@@ -60,6 +72,7 @@ namespace final_project.Services
             string accountId)
         {
             var store = await _context.Stores
+                .Include(candidate => candidate.CoverImageFile)
                 .FirstOrDefaultAsync(store => store.AccountId == accountId);
 
             if (store == null)
@@ -69,7 +82,10 @@ namespace final_project.Services
             {
                 Name = store.Name,
                 Description = store.Description,
-                CoverImageUrl = store.CoverImageUrl,
+                CoverImageUrl = store.CoverImageFile is
+                    { Status: StoredFileStatus.Active } coverImage
+                    ? (await _fileStorage.GetReadUriAsync(coverImage.BlobName)).ToString()
+                    : null,
                 StallNumber = store.StallNumber
             };
         }
@@ -92,7 +108,6 @@ namespace final_project.Services
 
             store.Name = model.Name.Trim();
             store.Description = model.Description?.Trim();
-            store.CoverImageUrl = model.CoverImageUrl?.Trim();
             store.StallNumber = model.StallNumber;
 
             await _context.SaveChangesAsync();
@@ -115,7 +130,6 @@ namespace final_project.Services
                 Name = item.Name.Trim(),
                 Description = item.Description?.Trim(),
                 Price = item.Price,
-                ImageUrl = item.ImageUrl?.Trim(),
                 IsAvailable = item.IsAvailable
             });
 
@@ -139,7 +153,6 @@ namespace final_project.Services
             item.Name = model.Name.Trim();
             item.Description = model.Description?.Trim();
             item.Price = model.Price;
-            item.ImageUrl = model.ImageUrl?.Trim();
             item.IsAvailable = model.IsAvailable;
 
             await _context.SaveChangesAsync();
@@ -150,7 +163,11 @@ namespace final_project.Services
             string accountId,
             long id)
         {
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
             var item = await _context.Items
+                .Include(candidate => candidate.ImageFile)
                 .FirstOrDefaultAsync(item =>
                     item.Id == id &&
                     item.StoreId == accountId);
@@ -158,8 +175,12 @@ namespace final_project.Services
             if (item == null)
                 return new StoreOperationResult(StoreOperationStatus.NotFound);
 
+            if (item.ImageFile != null)
+                item.ImageFile.Status = StoredFileStatus.PendingDeletion;
+
             _context.Items.Remove(item);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return new StoreOperationResult(StoreOperationStatus.Succeeded);
         }
 
@@ -285,6 +306,23 @@ namespace final_project.Services
 
             await _context.SaveChangesAsync();
             return new StoreOperationResult(StoreOperationStatus.Succeeded);
+        }
+
+        private async Task<Dictionary<long, string>> GetItemImageUrlsAsync(
+            IEnumerable<Item> items)
+        {
+            var urls = new Dictionary<long, string>();
+
+            foreach (var item in items)
+            {
+                if (item.ImageFile is { Status: StoredFileStatus.Active } image)
+                {
+                    urls[item.Id] = (await _fileStorage.GetReadUriAsync(image.BlobName))
+                        .ToString();
+                }
+            }
+
+            return urls;
         }
     }
 }

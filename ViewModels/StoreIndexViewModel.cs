@@ -6,6 +6,10 @@ namespace final_project.ViewModels
     {
         public Store Store { get; set; } = null!;
 
+        public string? CoverImageUrl { get; set; }
+
+        public Dictionary<long, string> ItemImageUrls { get; set; } = new();
+
         public StoreItemViewModel NewItem { get; set; } = new();
 
         public List<Category> AvailableCategories { get; set; } = new();
