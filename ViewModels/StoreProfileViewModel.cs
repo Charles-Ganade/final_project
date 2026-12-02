@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace final_project.ViewModels
 {
@@ -11,8 +12,7 @@ namespace final_project.ViewModels
         [StringLength(1000)]
         public string? Description { get; set; }
 
-        [Url]
-        [StringLength(2048)]
+        [BindNever]
         public string? CoverImageUrl { get; set; }
 
         public int? StallNumber { get; set; }

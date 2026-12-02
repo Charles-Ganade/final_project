@@ -28,6 +28,8 @@ namespace final_project.Data
 
         public DbSet<StoreReview> StoreReviews => Set<StoreReview>();
 
+        public DbSet<FileMetadata> FileMetadata => Set<FileMetadata>();
+
         protected override void OnModelCreating(
             ModelBuilder builder)
         {
@@ -69,9 +71,6 @@ namespace final_project.Data
                 entity.Property(s => s.Description)
                     .HasColumnType("nvarchar(max)");
 
-                entity.Property(s => s.CoverImageUrl)
-                    .HasMaxLength(500);
-
                 entity.Property(s => s.ApprovalStatus)
                     .HasConversion<int>()
                     .HasDefaultValue(StoreApprovalStatus.Pending);
@@ -87,6 +86,11 @@ namespace final_project.Data
                 entity.HasOne(s => s.ReviewedBy)
                     .WithMany()
                     .HasForeignKey(s => s.ReviewedByAccountId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne(s => s.CoverImageFile)
+                    .WithMany()
+                    .HasForeignKey(s => s.CoverImageFileId)
                     .OnDelete(DeleteBehavior.NoAction);
             });
 
@@ -134,9 +138,6 @@ namespace final_project.Data
                     .HasPrecision(8, 2)
                     .IsRequired();
 
-                entity.Property(i => i.ImageUrl)
-                    .HasMaxLength(500);
-
                 entity.Property(i => i.IsAvailable)
                     .HasDefaultValue(true);
 
@@ -153,6 +154,11 @@ namespace final_project.Data
                     ));
 
                 entity.HasIndex(i => i.StoreId);
+
+                entity.HasOne(i => i.ImageFile)
+                    .WithMany()
+                    .HasForeignKey(i => i.ImageFileId)
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             builder.Entity<StoreHour>(entity =>
@@ -252,6 +258,51 @@ namespace final_project.Data
                     .OnDelete(DeleteBehavior.NoAction);
 
                 entity.HasIndex(r => new { r.StoreId, r.CreatedAt });
+            });
+
+            builder.Entity<FileMetadata>(entity =>
+            {
+                entity.HasKey(file => file.Id);
+
+                entity.Property(file => file.OwnerStoreAccountId)
+                    .HasMaxLength(450)
+                    .IsRequired();
+
+                entity.Property(file => file.BlobName)
+                    .HasMaxLength(200)
+                    .IsRequired();
+
+                entity.Property(file => file.ContentType)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(file => file.Status)
+                    .HasConversion<int>();
+
+                entity.Property(file => file.CreatedAtUtc)
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                entity.HasIndex(file => file.BlobName)
+                    .IsUnique();
+
+                entity.HasIndex(file => new { file.Status, file.CreatedAtUtc });
+
+                entity.HasIndex(file => file.OwnerStoreAccountId);
+
+                entity.ToTable(table =>
+                    {
+                        table.HasCheckConstraint(
+                            "CK_FileMetadata_SizeBytes_Range",
+                            "[SizeBytes] > 0 AND [SizeBytes] <= 5242880");
+
+                        table.HasCheckConstraint(
+                            "CK_FileMetadata_Status_Range",
+                            "[Status] >= 0 AND [Status] <= 2");
+
+                        table.HasCheckConstraint(
+                            "CK_FileMetadata_ContentType_Webp",
+                            "[ContentType] = N'image/webp'");
+                    });
             });
         }
     }

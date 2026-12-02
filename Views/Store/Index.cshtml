@@ -19,6 +19,13 @@
 
 <h3>Store Profile</h3>
 
+@if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+{
+    <img src="@Model.CoverImageUrl"
+         alt="Store cover image"
+         style="max-width: 400px;" />
+}
+
 <p><strong>Name:</strong> @Model.Store.Name</p>
 <p><strong>Description:</strong> @Model.Store.Description</p>
 <p><strong>Stall Number:</strong> @Model.Store.StallNumber</p>
@@ -51,11 +58,6 @@
     </div>
 
     <div>
-        <label asp-for="NewItem.ImageUrl">Image URL</label>
-        <input asp-for="NewItem.ImageUrl" type="url" />
-    </div>
-
-    <div>
         <label asp-for="NewItem.IsAvailable">Available</label>
         <input asp-for="NewItem.IsAvailable" />
     </div>
@@ -78,11 +80,35 @@ else
         <div class="item-card">
             <h4>@item.Name</h4>
 
-            @if (!string.IsNullOrEmpty(item.ImageUrl))
+            @if (Model.ItemImageUrls.TryGetValue(item.Id, out var itemImageUrl))
             {
-                <img src="@item.ImageUrl"
+                <img src="@itemImageUrl"
                      alt="@item.Name"
                      style="max-width: 200px;" />
+            }
+
+            <form asp-controller="StoreImages"
+                  asp-action="UploadItemImage"
+                  asp-route-id="@item.Id"
+                  method="post"
+                  enctype="multipart/form-data">
+                <label for="image-@item.Id">Item image</label>
+                <input id="image-@item.Id"
+                       name="file"
+                       type="file"
+                       accept="image/jpeg,image/png,image/webp"
+                       required />
+                <button type="submit">Upload image</button>
+            </form>
+
+            @if (Model.ItemImageUrls.ContainsKey(item.Id))
+            {
+                <form asp-controller="StoreImages"
+                      asp-action="RemoveItemImage"
+                      asp-route-id="@item.Id"
+                      method="post">
+                    <button type="submit">Remove image</button>
+                </form>
             }
 
             <p>@item.Description</p>
@@ -124,15 +150,6 @@ else
                                step="0.01"
                                value="@item.Price"
                                required />
-                    </div>
-
-                    <div>
-                        <label for="image-@item.Id">Image URL</label>
-                        <input id="image-@item.Id"
-                               name="ImageUrl"
-                               type="url"
-                               value="@item.ImageUrl"
-                               maxlength="2048" />
                     </div>
 
                     <div>

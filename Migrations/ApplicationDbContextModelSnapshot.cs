@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201020008_AddStoreReviewHistory";
+    public override string LastMigrationId => "20261202031810_AddFileMetadata";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -268,6 +268,57 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Customers");
             });
 
+        modelBuilder.Entity("final_project.Models.FileMetadata", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("BlobName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("OwnerStoreAccountId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BlobName")
+                    .IsUnique();
+
+                b.HasIndex("OwnerStoreAccountId");
+
+                b.HasIndex("Status", "CreatedAtUtc");
+
+                b.ToTable("FileMetadata", t =>
+                    {
+                        t.HasCheckConstraint("CK_FileMetadata_ContentType_Webp", "[ContentType] = N'image/webp'");
+
+                        t.HasCheckConstraint("CK_FileMetadata_SizeBytes_Range", "[SizeBytes] > 0 AND [SizeBytes] <= 5242880");
+
+                        t.HasCheckConstraint("CK_FileMetadata_Status_Range", "[Status] >= 0 AND [Status] <= 2");
+                    });
+            });
+
         modelBuilder.Entity("final_project.Models.Item", b =>
             {
                 var id = b.Property<long>("Id")
@@ -279,9 +330,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Description")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<string>("ImageUrl")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
+                b.Property<Guid?>("ImageFileId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<bool>("IsAvailable")
                     .ValueGeneratedOnAdd()
@@ -303,6 +353,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("ImageFileId");
+
                 b.HasIndex("StoreId");
 
                 b.ToTable("Items", t =>
@@ -321,9 +373,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int")
                     .HasDefaultValue(0);
 
-                b.Property<string>("CoverImageUrl")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
+                b.Property<Guid?>("CoverImageFileId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("Description")
                     .HasColumnType("nvarchar(max)");
@@ -347,6 +398,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.HasKey("AccountId");
+
+                b.HasIndex("CoverImageFileId");
 
                 b.HasIndex("ReviewedByAccountId");
 
@@ -538,11 +591,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("final_project.Models.Item", b =>
             {
+                b.HasOne("final_project.Models.FileMetadata", "ImageFile")
+                    .WithMany()
+                    .HasForeignKey("ImageFileId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 b.HasOne("final_project.Models.Store", "Store")
                     .WithMany("Items")
                     .HasForeignKey("StoreId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("ImageFile");
 
                 b.Navigation("Store");
             });
@@ -555,12 +615,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.HasOne("final_project.Models.FileMetadata", "CoverImageFile")
+                    .WithMany()
+                    .HasForeignKey("CoverImageFileId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 b.HasOne("final_project.Models.Account", "ReviewedBy")
                     .WithMany()
                     .HasForeignKey("ReviewedByAccountId")
                     .OnDelete(DeleteBehavior.NoAction);
 
                 b.Navigation("Account");
+
+                b.Navigation("CoverImageFile");
 
                 b.Navigation("ReviewedBy");
             });

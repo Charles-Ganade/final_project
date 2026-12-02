@@ -1,3 +1,8 @@
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using System.Threading.RateLimiting;
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using Microsoft.EntityFrameworkCore;
 using final_project.Data;
 using final_project.Models;
@@ -20,6 +25,48 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IHomeService, HomeService>();
 builder.Services.AddScoped<IStoreService, StoreService>();
+builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
+builder.Services.AddSingleton<IImageSanitizer, SkiaImageSanitizer>();
+builder.Services.AddSingleton<IFileStorage, AzureBlobFileStorage>();
+builder.Services.AddHostedService<FileCleanupWorker>();
+
+builder.Services
+    .AddOptions<AzureFileStorageOptions>()
+    .Bind(builder.Configuration.GetSection("AzureStorage"))
+    .Validate(options =>
+            !string.IsNullOrWhiteSpace(options.ConnectionString) ^
+            !string.IsNullOrWhiteSpace(options.ServiceUri),
+        "Configure exactly one of AzureStorage:ConnectionString or AzureStorage:ServiceUri.")
+    .Validate(options =>
+            Regex.IsMatch(
+                options.ContainerName,
+                "^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$"),
+        "AzureStorage:ContainerName must be a valid Azure Blob container name.")
+    .Validate(options =>
+            options.ReadSasDurationMinutes is >= 1 and <= 60,
+        "AzureStorage:ReadSasDurationMinutes must be between 1 and 60.")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<Microsoft.Extensions.Options.IOptions<AzureFileStorageOptions>>()
+        .Value;
+
+    if (!string.IsNullOrWhiteSpace(options.ConnectionString))
+        return new BlobServiceClient(options.ConnectionString);
+
+    if (!Uri.TryCreate(options.ServiceUri, UriKind.Absolute, out var serviceUri) ||
+        serviceUri.Scheme != Uri.UriSchemeHttps)
+    {
+        throw new InvalidOperationException(
+            "AzureStorage:ServiceUri must be an absolute HTTPS URI.");
+    }
+
+    return new BlobServiceClient(
+        serviceUri,
+        new ManagedIdentityCredential(new ManagedIdentityCredentialOptions()));
+});
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
@@ -54,8 +101,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
-builder.Services.AddControllersWithViews();
-
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("CustomerOnly", policy =>
@@ -68,10 +113,30 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole(AppRoles.Admin));
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("image-uploads", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    var fileStorage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
+    await fileStorage.ValidateContainerIsPrivateAsync();
+
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     
     string[] roles = { AppRoles.Customer, AppRoles.Store, AppRoles.Admin };
@@ -134,9 +199,16 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    await next();
+});
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

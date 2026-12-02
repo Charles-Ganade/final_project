@@ -11,7 +11,9 @@ namespace final_project.Models
 
         public string? Description { get; set; }
 
-        public string? CoverImageUrl { get; set; }
+        public Guid? CoverImageFileId { get; set; }
+
+        public FileMetadata? CoverImageFile { get; set; }
 
         public int? StallNumber { get; set; }
 

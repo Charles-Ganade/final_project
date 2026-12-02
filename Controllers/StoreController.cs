@@ -53,7 +53,16 @@ namespace final_project.Controllers
         public async Task<IActionResult> EditProfile(StoreProfileViewModel model)
         {
             if (!ModelState.IsValid)
+            {
+                var existingProfile = await _storeService.GetProfileViewModelAsync(
+                    GetAccountId());
+
+                if (existingProfile == null)
+                    return NotFound();
+
+                model.CoverImageUrl = existingProfile.CoverImageUrl;
                 return View(model);
+            }
 
             var result = await _storeService.UpdateProfileAsync(
                 GetAccountId(),

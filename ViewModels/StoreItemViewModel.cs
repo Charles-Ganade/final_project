@@ -17,10 +17,6 @@ namespace final_project.ViewModels
             ErrorMessage = "Price cannot be negative.")]
         public decimal Price { get; set; }
 
-        [Url]
-        [StringLength(2048)]
-        public string? ImageUrl { get; set; }
-
         public bool IsAvailable { get; set; } = true;
     }
 }
