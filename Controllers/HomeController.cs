@@ -35,24 +35,11 @@ namespace final_project.Controllers
             if (await _userManager.IsInRoleAsync(account, AppRoles.Admin))
                 return RedirectToAction("Index", "Admin");
 
-            if (await _userManager.IsInRoleAsync(account, AppRoles.Store))
-            {
-                var storeStatus = await _homeService.GetStoreApprovalStatusAsync(
-                    account.Id);
-
-                if (storeStatus == null)
-                    return View();
-
-                if (storeStatus == StoreApprovalStatus.Approved)
-                    return RedirectToAction("Index", "Store");
-
-                return RedirectToAction("RegistrationStatus", "Store");
-            }
-
             var model = await _homeService.GetIndexViewModelAsync(
                 Request.Query["search"].ToString(),
                 Request.Query["categoryFilters"].ToArray(),
-                Request.Query["categoryMatchMode"].ToString());
+                Request.Query["categoryMatchMode"].ToString(),
+                Request.Query["sortBy"].ToString());
 
             return View(model);
         }

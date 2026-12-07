@@ -1,242 +1,206 @@
 @using final_project.Models.Enums
-
 @model final_project.Models.ViewModels.PublicStoreDetailsViewModel
 
 @{
     ViewData["Title"] = Model.Name;
 }
 
-<div class="container mt-4">
-    <a asp-controller="Home" asp-action="Index"
-       class="btn btn-outline-secondary mb-4">
-        Back to Stores
-    </a>
+<div class="mb-3">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-lfs-outline btn-sm">&larr; Back to Stores</a>
+</div>
 
+<div class="lfs-cover-box lfs-cover-lg mb-4">
     @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
     {
-        <img src="@Model.CoverImageUrl"
-             alt="@Model.Name"
-             class="img-fluid rounded mb-4"
-             style="width: 100%; max-height: 350px; object-fit: cover;" />
+        <img src="@Model.CoverImageUrl" alt="@Model.Name" />
     }
+    else { <span>Cover photo</span> }
+</div>
 
-    <h1>@Model.Name</h1>
+<div class="row g-4 mb-5">
+    <div class="col-lg-7">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+            <h1 class="lfs-page-title mb-0">@Model.Name</h1>
+            @if (Model.StallNumber.HasValue)
+            {
+                <span class="lfs-badge lfs-badge-stall">Stall @Model.StallNumber</span>
+            }
+        </div>
 
-    @if (Model.StallNumber.HasValue)
-    {
-        <p class="text-muted">Stall @Model.StallNumber</p>
-    }
+        <p class="text-muted mb-2">@Model.Description</p>
 
-    <p>@Model.Description</p>
+        <div class="mb-3">
+            @if (Model.RatingCount > 0)
+            {
+                <strong style="color: var(--lfs-orange);">@Model.AverageRating.ToString("0.0") / 5</strong>
+                <span class="text-muted small">(@Model.RatingCount ratings)</span>
+            }
+            else { <span class="text-muted small">No ratings yet</span> }
+        </div>
 
-    <p>
-        @if (Model.RatingCount > 0)
+        @if (Model.Categories.Any())
         {
-            <strong>@Model.AverageRating.ToString("0.0") / 5</strong>
-            <span class="text-muted">
-                (@Model.RatingCount ratings)
-            </span>
-        }
-        else
-        {
-            <span class="text-muted">No ratings yet</span>
-        }
-    </p>
-
-    <h4>Categories</h4>
-    <div class="mb-4">
-        @foreach (var category in Model.Categories)
-        {
-            <span class="badge bg-secondary me-1">@category</span>
+            <div class="small fw-semibold mb-1">Categories</div>
+            <div class="d-flex flex-wrap gap-1">
+                @foreach (var category in Model.Categories)
+                {
+                    <span class="lfs-chip">@category</span>
+                }
+            </div>
         }
     </div>
 
-    <hr />
-
-    <h3>Opening Hours</h3>
-
-    @if (Model.Hours.Count == 0)
-    {
-        <p>Opening hours have not been provided.</p>
-    }
-    else
-    {
-        <table class="table">
-            <tbody>
-                @foreach (var hour in Model.Hours)
-                {
-                    <tr>
-                        <td>@hour.DayOfWeek</td>
-                        <td>
-                            @if (hour.IsClosed)
-                            {
-                                <span>Closed</span>
-                            }
-                            else
-                            {
-                                <span>
-                                    @hour.OpenTime?.ToString("hh:mm tt")
-                                    -
-                                    @hour.CloseTime?.ToString("hh:mm tt")
-                                </span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
-
-    <hr />
-
-    <h3>Menu</h3>
-
-    @if (Model.Items.Count == 0)
-    {
-        <p>This store has no available items at the moment.</p>
-    }
-    else
-    {
-        <div class="row">
-            @foreach (var item in Model.Items)
+    <div class="col-lg-5">
+        <div class="lfs-card">
+            <h2 class="h6 fw-bold mb-3">Opening Hours</h2>
+            @if (Model.Hours.Count == 0)
             {
-                <div class="col-md-4 mb-4">
-                    <div class="card h-100">
-                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                        {
-                            <img src="@item.ImageUrl"
-                                 class="card-img-top"
-                                 alt="@item.Name"
-                                 style="height: 180px; object-fit: cover;" />
-                        }
-
-                        <div class="card-body">
-                            <h5 class="card-title">@item.Name</h5>
-
-                            <p class="card-text">@item.Description</p>
-
-                            <strong>₱@item.Price.ToString("N2")</strong>
+                <p class="text-muted small mb-0">Opening hours have not been provided.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2 small">
+                    @foreach (var hour in Model.Hours)
+                    {
+                        <div class="d-flex justify-content-between border-bottom pb-1" style="border-color: var(--lfs-border) !important;">
+                            <span class="fw-medium">@hour.DayOfWeek</span>
+                            <span class="@(hour.IsClosed ? "text-danger fw-medium" : "text-muted")">
+                                @(hour.IsClosed ? "Closed" : $"{hour.OpenTime?.ToString("hh:mm tt")} - {hour.CloseTime?.ToString("hh:mm tt")}")
+                            </span>
                         </div>
-                    </div>
+                    }
                 </div>
             }
         </div>
-    }
+    </div>
+</div>
 
-
-    <hr />
-
-    <h3>Customer Ratings</h3>
-
-    @if (TempData["RatingError"] != null)
-    {
-        <div class="alert alert-danger">
-            @TempData["RatingError"]
-        </div>
-    }
-
-    @if (User.IsInRole(AppRoles.Customer))
-    {
-        <div class="card mb-4">
-            <div class="card-body">
-                @if (Model.MyRating != null)
-                {
-                    <h5>Edit Your Rating</h5>
-                }
-                else
-                {
-                    <h5>Rate This Store</h5>
-                }
-
-                <form asp-controller="Home"
-                    asp-action="SaveRating"
-                    asp-route-id="@Model.Id"
-                    method="post">
-
-                    @Html.AntiForgeryToken()
-
-                    <div class="mb-3">
-                        <label class="form-label" for="Score">
-                            Your Rating
-                        </label>
-
-                        <select id="Score"
-                                name="Score"
-                                class="form-select"
-                                required>
-                            <option value="">Select a rating</option>
-
-                            @for (int score = 1; score <= 5; score++)
-                            {
-                                <option value="@score"
-                                        selected="@(Model.MyRating?.Score == score)">
-                                    @score / 5
-                                </option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label" for="Comment">
-                            Comment (Optional)
-                        </label>
-
-                        <textarea id="Comment"
-                                name="Comment"
-                                class="form-control"
-                                rows="3"
-                                maxlength="1000">@Model.MyRating?.Comment</textarea>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        @(Model.MyRating != null ? "Update Rating" : "Submit Rating")
-                    </button>
-                </form>
-            </div>
-        </div>
-    }
-    else if (User.Identity?.IsAuthenticated != true)
-    {
-        <p>
-            <a asp-controller="Account" asp-action="Login">
-                Log in
-            </a>
-            as a customer to rate this store.
-        </p>
-    }
-
-    @if (Model.Ratings.Count == 0)
-    {
-        <p>No customer ratings yet.</p>
-    }
-    else
-    {
-        @foreach (var rating in Model.Ratings)
+<h2 class="lfs-section-title">Menu</h2>
+@if (Model.Items.Count == 0)
+{
+    <div class="lfs-card text-muted small mb-5">This store has no available items at the moment.</div>
+}
+else
+{
+    <div class="row g-3 mb-5 d-none d-md-flex">
+        @foreach (var item in Model.Items)
         {
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h6>@rating.CustomerName</h6>
-
-                    <p class="mb-1">
-                        <strong>@rating.Score / 5</strong>
-                    </p>
-
-                    @if (!string.IsNullOrWhiteSpace(rating.Comment))
-                    {
-                        <p>@rating.Comment</p>
-                    }
-
-                    <small class="text-muted">
-                        @rating.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")
-
-                        @if (rating.UpdatedAt.HasValue)
+            <div class="col-md-6 col-lg-4">
+                <div class="lfs-card-flush h-100 d-flex flex-column">
+                    <div class="lfs-cover-box" style="height: 150px;">
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                         {
-                            <span>(Edited)</span>
+                            <img src="@item.ImageUrl" alt="@item.Name" />
                         }
-                    </small>
+                        else { <span>Item photo</span> }
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <h3 class="h6 fw-bold mb-1">@item.Name</h3>
+                        <p class="text-muted small mb-2 flex-grow-1">@item.Description</p>
+                        <div class="fw-bold small" style="color: var(--lfs-forest);">₱@item.Price.ToString("N2")</div>
+                    </div>
                 </div>
             </div>
         }
-    }
+    </div>
 
+    <div class="d-flex flex-column gap-2 mb-5 d-md-none">
+        @foreach (var item in Model.Items)
+        {
+            <div class="lfs-card p-3 d-flex align-items-center gap-3">
+                <div class="lfs-item-thumb">
+                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                    {
+                        <img src="@item.ImageUrl" alt="@item.Name" />
+                    }
+                    else { <span>Photo</span> }
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold small">@item.Name</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">@item.Description</div>
+                </div>
+                <div class="fw-bold small" style="color: var(--lfs-forest);">₱@item.Price.ToString("N2")</div>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="lfs-section-title">Customer Ratings</h2>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="lfs-card">
+            @if (User.IsInRole(AppRoles.Customer))
+            {
+                <h3 class="h6 fw-bold mb-3">@(Model.MyRating != null ? "Edit Your Rating" : "Rate This Store")</h3>
+
+                @if (TempData["RatingError"] != null)
+                {
+                    <div class="lfs-banner-error">@TempData["RatingError"]</div>
+                }
+
+                <form asp-controller="Home" asp-action="SaveRating" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <label class="lfs-field-label d-block">Your Rating</label>
+                    <div class="lfs-stars mb-1">
+                        @for (int score = 5; score >= 1; score--)
+                        {
+                            <input type="radio" id="star_@score" name="Score" value="@score" checked="@(Model.MyRating?.Score == score)" required />
+                            <label for="star_@score" title="@score / 5">&#9733;</label>
+                        }
+                    </div>
+                    <div class="text-muted mb-2" style="font-size: 0.76rem;">Tap a star to rate</div>
+
+                    <label class="lfs-field-label d-block mt-2 mb-1" for="Comment">Comment (Optional)</label>
+                    <textarea id="Comment" name="Comment" class="lfs-textarea mb-3" rows="3" maxlength="1000" placeholder="Share what you liked...">@Model.MyRating?.Comment</textarea>
+
+                    <button type="submit" class="btn btn-lfs-primary w-100">
+                        @(Model.MyRating != null ? "Update Rating" : "Submit Rating")
+                    </button>
+                </form>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <h3 class="h6 fw-bold mb-2">Rate This Store</h3>
+                <p class="text-muted small mb-3">Log in as a customer to rate this store.</p>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-lfs-primary w-100">Log in</a>
+            }
+            else
+            {
+                <h3 class="h6 fw-bold mb-2">Customer Ratings</h3>
+                <p class="text-muted small mb-0">Only customer accounts can submit store ratings.</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        @if (Model.Ratings.Count == 0)
+        {
+            <div class="lfs-card text-muted small">No customer ratings yet.</div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var rating in Model.Ratings)
+                {
+                    <div class="lfs-card py-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold small">@rating.CustomerName</span>
+                            <span class="small fw-semibold" style="color: var(--lfs-orange);">
+                                @string.Concat(Enumerable.Repeat("★", rating.Score)) @rating.Score / 5
+                            </span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(rating.Comment))
+                        {
+                            <p class="small mb-1">@rating.Comment</p>
+                        }
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            @rating.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")
+                            @if (rating.UpdatedAt.HasValue) { <span>(Edited)</span> }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
 </div>

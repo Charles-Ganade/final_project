@@ -1,163 +1,270 @@
-﻿@model final_project.Models.ViewModels.HomeIndexViewModel
+﻿@using final_project.Models
+@using final_project.Models.Enums
+@model final_project.Models.ViewModels.HomeIndexViewModel
 
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Discover Food Stores";
+    bool isAuth = User.Identity?.IsAuthenticated == true;
+    var activeFilters = Model?.Categories?.Where(c => !string.IsNullOrEmpty(c.Selection)).ToList();
+
+    var rawName = User.FindFirst("DisplayName")?.Value
+                  ?? User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
+                  ?? User.Identity?.Name
+                  ?? "username";
+    var displayUser = rawName.Contains('@') ? rawName.Split('@')[0] : rawName;
 }
 
-<div class="container mt-5">
-    <div class="text-center mb-5">
-        <h1>Discover Food Stores</h1>
-        <p class="lead">
-            Explore food stores, browse menus, and find something you like.
+@if (!isAuth)
+{
+    <section class="lfs-hero">
+        <h1 class="lfs-page-title mb-2">Discover Food Stores</h1>
+        <p class="mx-auto mb-4" style="max-width: 520px; color: #243813;">
+            Browse food stores, check opening hours, explore menus, and read what other customers say.
         </p>
+        <div class="d-grid d-sm-flex justify-content-sm-center gap-2">
+            <a asp-controller="Account" asp-action="Login" class="btn btn-lfs-primary px-4">Log in</a>
+            <a asp-controller="Account" asp-action="Register" class="btn btn-lfs-hero-outline px-4">Create an account</a>
+        </div>
+    </section>
+
+    <h2 class="lfs-section-title">How it works</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="lfs-card h-100">
+                <div class="lfs-step-badge">1</div>
+                <h3 class="h6 fw-bold mb-1">Log in or register</h3>
+                <p class="text-muted small mb-0">One login for everyone: customers, store owners, and admins.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="lfs-card h-100">
+                <div class="lfs-step-badge">2</div>
+                <h3 class="h6 fw-bold mb-1">Search and filter</h3>
+                <p class="text-muted small mb-0">Search by name, then include or exclude categories to narrow the list.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="lfs-card h-100">
+                <div class="lfs-step-badge">3</div>
+                <h3 class="h6 fw-bold mb-1">Browse and rate</h3>
+                <p class="text-muted small mb-0">View menus and opening hours, then rate the stores you tried.</p>
+            </div>
+        </div>
     </div>
 
-    @if (User.Identity?.IsAuthenticated == true)
+    <section class="lfs-cta-banner">
+        <div>
+            <h2 class="h5 fw-bold mb-1">Own a food stall?</h2>
+            <p class="small mb-0 opacity-75">Register your store so customers can find your menu.</p>
+        </div>
+        <a asp-controller="Account" asp-action="RegisterStore" class="btn btn-lfs-orange w-100 w-sm-auto">Register your store</a>
+    </section>
+}
+else
+{
+    @if (User.IsInRole(AppRoles.Store))
     {
-        <form asp-controller="Home" asp-action="Index" method="get" class="mb-5">
-            <div class="row g-2 mb-3">
-                <div class="col-md-8">
-                    <input type="text"
-                        name="search"
-                        value="@Model.SearchTerm"
-                        class="form-control"
-                        placeholder="Search stores or menu items..." />
+        <div class="mb-3">
+            <a asp-controller="Store" asp-action="Index" class="btn btn-lfs-outline btn-sm">&larr; Back to My Store</a>
+        </div>
+    }
+
+    <form asp-controller="Home" asp-action="Index" method="get">
+        <section class="lfs-hero">
+            <span class="lfs-badge lfs-badge-signedin mb-2">Welcome back, <strong>@displayUser</strong></span>
+            <h1 class="lfs-page-title mb-2">Discover Food Stores</h1>
+            <p class="mb-3" style="color: #243813;">Search stalls, filter by food category, view menus and hours, or rate stores you've tried.</p>
+            <div class="row g-2 justify-content-center mx-auto" style="max-width: 920px;">
+                <div class="col-md-5">
+                    <input type="text" name="search" value="@Model?.SearchTerm" class="lfs-input" placeholder="Search stores or menu items..." />
                 </div>
-
                 <div class="col-md-4">
-                    <select name="categoryMatchMode" class="form-select">
-                        <option value="or"
-                                selected="@(Model.CategoryMatchMode == "or" ? "selected" : null)">
-                            Match ANY included category (OR)
-                        </option>
-
-                        <option value="and"
-                                selected="@(Model.CategoryMatchMode == "and" ? "selected" : null)">
-                            Match ALL included categories (AND)
-                        </option>
+                    <select name="categoryMatchMode" class="lfs-input" onchange="this.form.submit()">
+                        <option value="or" selected="@(Model?.CategoryMatchMode == "or" ? "selected" : null)">Match ANY included category (OR)</option>
+                        <option value="and" selected="@(Model?.CategoryMatchMode == "and" ? "selected" : null)">Match ALL included categories (AND)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="sortBy" class="lfs-input" onchange="this.form.submit()">
+                        <option value="name" selected="@(Model?.SortBy == "name" ? "selected" : null)">Sort: A–Z</option>
+                        <option value="open" selected="@(Model?.SortBy == "open" ? "selected" : null)">Sort: Open Now</option>
+                        <option value="rating" selected="@(Model?.SortBy == "rating" ? "selected" : null)">Sort: Highest Rated</option>
+                        <option value="stall" selected="@(Model?.SortBy == "stall" ? "selected" : null)">Sort: Stall Number</option>
                     </select>
                 </div>
             </div>
+        </section>
 
-            <h5>Category Filters</h5>
-
-            <p class="text-muted">
-                Include categories you want to find, or exclude categories you want to avoid.
-            </p>
-
-            <div class="row">
-                @foreach (var category in Model.Categories)
-                {
-                    <div class="col-md-4 col-lg-3 mb-3">
-                        <label class="form-label">
-                            @category.Name
-                        </label>
-
-                        <select name="categoryFilters" class="form-select">
-                            <option value=""
-                                    selected="@(category.Selection == "" ? "selected" : null)">
-                                Any
-                            </option>
-
-                            <option value="include:@category.Id"
-                                    selected="@(category.Selection == "include" ? "selected" : null)">
-                                Include
-                            </option>
-
-                            <option value="exclude:@category.Id"
-                                    selected="@(category.Selection == "exclude" ? "selected" : null)">
-                                Exclude
-                            </option>
-                        </select>
-                    </div>
-                }
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-                Apply Filters
-            </button>
-
-            <a asp-controller="Home"
-            asp-action="Index"
-            class="btn btn-outline-secondary">
-                Clear Filters
-            </a>
-        </form>
-        <h2 class="mb-4">Available Stores</h2>
-
-        @if (Model.Stores.Count == 0)
+        @if (Model?.Categories?.Any() == true)
         {
-            <p>No stores are available at the moment.</p>
-        }
-        else
-        {
-            <div class="row">
-                @foreach (var store in Model.Stores)
-                {
-                    <div class="col-md-4 mb-4">
-                        <div class="card h-100">
-                            @if (!string.IsNullOrWhiteSpace(store.CoverImageUrl))
-                            {
-                                <img src="@store.CoverImageUrl"
-                                    class="card-img-top"
-                                    alt="@store.Name"
-                                    style="height: 200px; object-fit: cover;" />
-                            }
+            <div class="lfs-card mb-4 d-none d-md-block">
+                <h2 class="h6 fw-bold mb-1">Category Filters</h2>
+                <p class="text-muted small mb-3">Include categories you want to find, or exclude categories you want to avoid.</p>
 
-                            <div class="card-body">
-                                <h5 class="card-title">@store.Name</h5>
-
-                                @if (store.StallNumber.HasValue)
-                                {
-                                    <p class="text-muted">
-                                        Stall @store.StallNumber
-                                    </p>
-                                }
-
-                                <p class="card-text">
-                                    @(string.IsNullOrWhiteSpace(store.Description)
-                                        ? "No description available."
-                                        : store.Description)
-                                </p>
-
-                                <p>
-                                    @if (store.RatingCount > 0)
-                                    {
-                                        <strong>@store.AverageRating.ToString("0.0") / 5</strong>
-                                        <span class="text-muted">
-                                            (@store.RatingCount ratings)
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">No ratings yet</span>
-                                    }
-                                </p>
-
-                                <div class="mb-3">
-                                    @foreach (var category in store.Categories)
-                                    {
-                                        <span class="badge bg-secondary me-1">
-                                            @category
-                                        </span>
-                                    }
-                                </div>
-
-                                <a asp-controller="Home"
-                                asp-action="StoreDetails"
-                                asp-route-id="@store.Id"
-                                class="btn btn-primary">
-                                    View Store
-                                </a>
+                <div class="row g-3 mb-3">
+                    @foreach (var category in Model.Categories)
+                    {
+                        var val = string.IsNullOrEmpty(category.Selection) ? "" : $"{category.Selection}:{category.Id}";
+                        <div class="col-md-4 col-lg-3">
+                            <div class="small fw-semibold mb-1">@category.Name</div>
+                            <input type="hidden" name="categoryFilters" id="desk_cat_@category.Id" value="@val" />
+                            <div class="lfs-tristate">
+                                <input type="radio" id="d_any_@category.Id" name="d_radio_@category.Id" value="any" checked="@(string.IsNullOrEmpty(category.Selection))" onchange="document.getElementById('desk_cat_@category.Id').value=''" />
+                                <label for="d_any_@category.Id">Any</label>
+                                <input type="radio" id="d_inc_@category.Id" name="d_radio_@category.Id" value="include" checked="@(category.Selection == "include")" onchange="document.getElementById('desk_cat_@category.Id').value='include:@category.Id'" />
+                                <label for="d_inc_@category.Id">Include</label>
+                                <input type="radio" id="d_exc_@category.Id" name="d_radio_@category.Id" value="exclude" checked="@(category.Selection == "exclude")" onchange="document.getElementById('desk_cat_@category.Id').value='exclude:@category.Id'" />
+                                <label for="d_exc_@category.Id">Exclude</label>
                             </div>
                         </div>
-                    </div>
-                }
+                    }
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-lfs-primary btn-sm px-4">Apply Filters</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-lfs-outline btn-sm px-3">Clear Filters</a>
+                </div>
             </div>
         }
+    </form>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="lfs-section-title mb-0">Available Stores</h2>
+        @if (Model?.Categories?.Any() == true)
+        {
+            <button type="button" class="btn btn-lfs-outline btn-sm d-md-none" data-bs-toggle="modal" data-bs-target="#mobileFiltersModal">
+                Filters (@(activeFilters?.Count ?? 0))
+            </button>
+        }
+    </div>
+
+    @if (activeFilters?.Any() == true)
+    {
+        <div class="d-flex flex-wrap gap-2 mb-3 d-md-none">
+            @foreach (var f in activeFilters)
+            {
+                <span class="lfs-chip @(f.Selection == "include" ? "lfs-chip-inc" : "lfs-chip-exc")">
+                    @(f.Selection == "include" ? "✓" : "✕") @f.Name
+                </span>
+            }
+        </div>
+    }
+
+    @if (Model == null || Model.Stores.Count == 0)
+    {
+        <div class="lfs-card text-center py-5 mb-4">
+            <h3 class="h6 fw-bold mb-1">No stores match your search or filters.</h3>
+            <p class="text-muted small mb-3">Try removing a filter or searching for a different name.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-lfs-outline btn-sm px-4">Clear Filters</a>
+        </div>
     }
     else
     {
-        <p>paayos</p>
+        <div class="row g-4 mb-4">
+            @foreach (var store in Model.Stores)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="lfs-card-flush h-100 d-flex flex-column">
+                        <div class="lfs-cover-box">
+                            @if (!string.IsNullOrWhiteSpace(store.CoverImageUrl))
+                            {
+                                <img src="@store.CoverImageUrl" alt="@store.Name" />
+                            }
+                            else { <span>Cover photo</span> }
+                        </div>
+
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <h3 class="h6 fw-bold mb-0">@store.Name</h3>
+                                @if (store.StallNumber.HasValue)
+                                {
+                                    <span class="lfs-badge lfs-badge-stall">Stall @store.StallNumber</span>
+                                }
+                            </div>
+
+                            <div class="small mb-2">
+                                @if (store.RatingCount > 0)
+                                {
+                                    <strong style="color: var(--lfs-orange);">&#9733; @store.AverageRating.ToString("0.0") / 5</strong>
+                                    <span class="text-muted">(@store.RatingCount ratings)</span>
+                                }
+                                else { <span class="text-muted">No ratings yet</span> }
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                <span class="lfs-badge @(store.IsOpenNow ? "lfs-badge-approved" : "lfs-badge-suspended")">
+                                    @(store.IsOpenNow ? "Open Now" : "Closed")
+                                </span>
+                                @if (store.MinPrice.HasValue && store.MaxPrice.HasValue)
+                                {
+                                    <span class="small fw-semibold" style="color: var(--lfs-forest);">
+                                        @(store.MinPrice == store.MaxPrice
+                                            ? $"₱{store.MinPrice.Value:N0}"
+                                            : $"₱{store.MinPrice.Value:N0} – ₱{store.MaxPrice.Value:N0}")
+                                    </span>
+                                }
+                            </div>
+
+                            @if (store.Categories.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    @foreach (var category in store.Categories)
+                                    {
+                                        <span class="lfs-chip">@category</span>
+                                    }
+                                </div>
+                            }
+
+                            <p class="text-muted small mb-3 flex-grow-1">
+                                @(string.IsNullOrWhiteSpace(store.Description) ? "No description available." : store.Description)
+                            </p>
+
+                            <a asp-controller="Home" asp-action="StoreDetails" asp-route-id="@store.Id" class="btn btn-lfs-primary w-100">View Store</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     }
-</div>
+
+    @if (Model?.Categories?.Any() == true)
+    {
+        <div class="modal fade" id="mobileFiltersModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content lfs-modal-content p-3">
+                    <div class="lfs-sheet-handle"></div>
+                    <h5 class="fw-bold mb-1">Category Filters</h5>
+                    <p class="text-muted small mb-3">Include categories you want to find, or exclude categories you want to avoid.</p>
+
+                    <form asp-controller="Home" asp-action="Index" method="get">
+                        <input type="hidden" name="search" value="@Model.SearchTerm" />
+                        <input type="hidden" name="categoryMatchMode" value="@Model.CategoryMatchMode" />
+                        <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                        <div class="row g-3 mb-4">
+                            @foreach (var category in Model.Categories)
+                            {
+                                var val = string.IsNullOrEmpty(category.Selection) ? "" : $"{category.Selection}:{category.Id}";
+                                <div class="col-6">
+                                    <div class="small fw-semibold mb-1">@category.Name</div>
+                                    <input type="hidden" name="categoryFilters" id="mob_cat_@category.Id" value="@val" />
+                                    <div class="lfs-tristate w-100 justify-content-between">
+                                        <input type="radio" id="m_any_@category.Id" name="m_radio_@category.Id" value="any" checked="@(string.IsNullOrEmpty(category.Selection))" onchange="document.getElementById('mob_cat_@category.Id').value=''" />
+                                        <label for="m_any_@category.Id" class="flex-fill text-center">Any</label>
+                                        <input type="radio" id="m_inc_@category.Id" name="m_radio_@category.Id" value="include" checked="@(category.Selection == "include")" onchange="document.getElementById('mob_cat_@category.Id').value='include:@category.Id'" />
+                                        <label for="m_inc_@category.Id" class="flex-fill text-center">Include</label>
+                                        <input type="radio" id="m_exc_@category.Id" name="m_radio_@category.Id" value="exclude" checked="@(category.Selection == "exclude")" onchange="document.getElementById('mob_cat_@category.Id').value='exclude:@category.Id'" />
+                                        <label for="m_exc_@category.Id" class="flex-fill text-center">Exclude</label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-lfs-primary flex-fill">Apply Filters</button>
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-lfs-outline flex-fill">Clear Filters</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}

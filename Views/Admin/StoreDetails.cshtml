@@ -1,90 +1,130 @@
 @model final_project.Models.Store
 @using final_project.Models.Enums
 
-<h2>Store Review</h2>
-
-@if (TempData["Error"] != null)
-{
-    <p class="text-danger">@TempData["Error"]</p>
+@{
+    ViewData["Title"] = "Store Review";
+    var badgeClass = Model.ApprovalStatus switch
+    {
+        StoreApprovalStatus.Approved => "lfs-badge-approved",
+        StoreApprovalStatus.Rejected => "lfs-badge-rejected",
+        StoreApprovalStatus.Suspended => "lfs-badge-suspended",
+        _ => "lfs-badge-pending"
+    };
 }
 
-<dl>
-    <dt>Store Name</dt>
-    <dd>@Model.Name</dd>
+<h1 class="lfs-page-title mb-4">Store Review</h1>
 
-    <dt>Description</dt>
-    <dd>@Model.Description</dd>
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="lfs-card h-100">
+            <div class="lfs-field-label">Store Name</div>
+            <div class="lfs-field-value fw-semibold">@Model.Name</div>
 
-    <dt>Stall Number</dt>
-    <dd>@Model.StallNumber</dd>
+            <div class="lfs-field-label">Description</div>
+            <div class="lfs-field-value">@(string.IsNullOrWhiteSpace(Model.Description) ? "—" : Model.Description)</div>
 
-    <dt>Status</dt>
-    <dd>@Model.ApprovalStatus</dd>
+            <div class="lfs-field-label">Stall Number</div>
+            <div class="lfs-field-value">@Model.StallNumber</div>
 
-    <dt>Latest Rejection Reason</dt>
-    <dd>@Model.RejectionReason</dd>
+            <div class="lfs-field-label">Status</div>
+            <div class="lfs-field-value"><span class="lfs-badge @badgeClass">@Model.ApprovalStatus</span></div>
 
-    <dt>Last Reviewed</dt>
-    <dd>@Model.ReviewedAt</dd>
-</dl>
+            <div class="lfs-field-label">Latest Rejection Reason</div>
+            <div class="lfs-field-value">@(string.IsNullOrWhiteSpace(Model.RejectionReason) ? "—" : Model.RejectionReason)</div>
 
-@if (Model.ApprovalStatus == StoreApprovalStatus.Pending)
-{
-    <form asp-action="ApproveStore"
-          asp-route-id="@Model.AccountId"
-          method="post">
-        <button type="submit">Approve Store</button>
-    </form>
+            <div class="lfs-field-label">Last Reviewed</div>
+            <div class="lfs-field-value mb-0">@(Model.ReviewedAt.HasValue ? Model.ReviewedAt.Value.ToLocalTime().ToString("MMM dd, yyyy") : "—")</div>
+        </div>
+    </div>
 
-    <form asp-action="RejectStore"
-          asp-route-id="@Model.AccountId"
-          method="post">
-        <label for="reason">Rejection reason</label>
-        <textarea id="reason" name="reason"
-                  maxlength="1000" required></textarea>
-        <button type="submit">Reject Store</button>
-    </form>
-}
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        @if (Model.ApprovalStatus == StoreApprovalStatus.Pending)
+        {
+            <div class="lfs-card">
+                <h2 class="h6 fw-bold mb-3">Approve this store</h2>
+                <form asp-action="ApproveStore" asp-route-id="@Model.AccountId" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-lfs-primary w-100">Approve Store</button>
+                </form>
+            </div>
 
-@if (Model.ApprovalStatus == StoreApprovalStatus.Approved)
-{
-    <form asp-action="SuspendStore"
-          asp-route-id="@Model.AccountId"
-          method="post">
-        <label for="reason">Suspension reason (optional)</label>
-        <textarea id="reason" name="reason"
-                  maxlength="1000"></textarea>
-        <button type="submit">Suspend Store</button>
-    </form>
-}
+            <div class="lfs-card">
+                <h2 class="h6 fw-bold mb-3">Reject this store</h2>
+                <form asp-action="RejectStore" asp-route-id="@Model.AccountId" method="post">
+                    @Html.AntiForgeryToken()
+                    <label for="reason" class="lfs-field-label d-block mb-1">Rejection reason</label>
+                    <textarea id="reason" name="reason" rows="3" maxlength="1000"
+                              class="lfs-textarea @(TempData["Error"] != null ? "input-validation-error" : "") mb-2"
+                              placeholder="Required – explain what needs to change..." required></textarea>
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="field-validation-error mb-3">@TempData["Error"]</div>
+                    }
+                    <button type="submit" class="btn btn-lfs-danger w-100 mt-1">Reject Store</button>
+                </form>
+            </div>
+        }
 
-<h3>Review History</h3>
+        @if (Model.ApprovalStatus == StoreApprovalStatus.Approved)
+        {
+            <div class="lfs-card">
+                <h2 class="h6 fw-bold mb-3">Suspend this store</h2>
+                @if (TempData["Error"] != null) { <div class="lfs-banner-error">@TempData["Error"]</div> }
+                <form asp-action="SuspendStore" asp-route-id="@Model.AccountId" method="post">
+                    @Html.AntiForgeryToken()
+                    <label for="reason" class="lfs-field-label d-block mb-1">Suspension reason (optional)</label>
+                    <textarea id="reason" name="reason" rows="3" maxlength="1000" class="lfs-textarea mb-3"
+                              placeholder="Add a reason for the store owner..."></textarea>
+                    <button type="submit" class="btn btn-lfs-danger w-100">Suspend Store</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
 
+<h2 class="lfs-section-title">Review History</h2>
 @if (!Model.Reviews.Any())
 {
-    <p>No review history yet.</p>
+    <div class="lfs-card text-muted small">No review history yet.</div>
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Action</th>
-                <th>Administrator</th>
-                <th>Date</th>
-                <th>Reason</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var review in Model.Reviews.OrderByDescending(r => r.CreatedAt))
-            {
+    <div class="lfs-table-card d-none d-md-block">
+        <table class="lfs-table">
+            <thead>
                 <tr>
-                    <td>@review.Action</td>
-                    <td>@review.Admin.Email</td>
-                    <td>@review.CreatedAt.ToLocalTime()</td>
-                    <td>@review.Reason</td>
+                    <th>Action</th>
+                    <th>Administrator</th>
+                    <th>Date</th>
+                    <th>Reason</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var review in Model.Reviews.OrderByDescending(r => r.CreatedAt))
+                {
+                    <tr>
+                        <td class="fw-medium">@review.Action</td>
+                        <td>@review.Admin.Email</td>
+                        <td>@review.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                        <td>@(string.IsNullOrWhiteSpace(review.Reason) ? "—" : review.Reason)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var review in Model.Reviews.OrderByDescending(r => r.CreatedAt))
+        {
+            <div class="lfs-card p-3 small">
+                <div class="mb-1"><strong>Action:</strong> @review.Action</div>
+                <div class="mb-1"><strong>Administrator:</strong> @review.Admin.Email</div>
+                <div class="@(string.IsNullOrWhiteSpace(review.Reason) ? "" : "mb-1")"><strong>Date:</strong> @review.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</div>
+                @if (!string.IsNullOrWhiteSpace(review.Reason))
+                {
+                    <div><strong>Reason:</strong> @review.Reason</div>
+                }
+            </div>
+        }
+    </div>
 }

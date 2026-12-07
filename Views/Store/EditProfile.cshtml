@@ -1,59 +1,69 @@
 @model final_project.ViewModels.StoreProfileViewModel
 
-<h2>Edit Store Profile</h2>
-
-<form asp-action="EditProfile" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-    <div>
-        <label asp-for="Name"></label>
-        <input asp-for="Name" />
-        <span asp-validation-for="Name" class="text-danger"></span>
-    </div>
-
-    <div>
-        <label asp-for="Description"></label>
-        <textarea asp-for="Description"></textarea>
-        <span asp-validation-for="Description" class="text-danger"></span>
-    </div>
-
-    <div>
-        <label asp-for="StallNumber"></label>
-        <input asp-for="StallNumber" type="number" />
-        <span asp-validation-for="StallNumber" class="text-danger"></span>
-    </div>
-
-    <button type="submit">Save Changes</button>
-    <a asp-action="Index">Cancel</a>
-</form>
-
-<h3>Store cover image</h3>
-
-@if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
-{
-    <img src="@Model.CoverImageUrl"
-         alt="Store cover image"
-         style="max-width: 400px;" />
-
-    <form asp-controller="StoreImages"
-          asp-action="RemoveCover"
-          method="post">
-        <button type="submit">Remove image</button>
-    </form>
+@{
+    ViewData["Title"] = "Edit Store Profile";
 }
 
-<form asp-controller="StoreImages"
-      asp-action="UploadCover"
-      method="post"
-      enctype="multipart/form-data">
-    <label for="cover-image">Upload cover image</label>
-    <input id="cover-image"
-           name="file"
-           type="file"
-           accept="image/jpeg,image/png,image/webp"
-           required />
-    <button type="submit">Upload image</button>
-</form>
+<div class="mx-auto" style="max-width: 680px;">
+    <div class="lfs-card mb-4">
+        <h1 class="h4 fw-bold mb-3">Edit Store Profile</h1>
+        <form asp-action="EditProfile" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="lfs-banner-error"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="lfs-field-label d-block">Store name</label>
+                <input asp-for="Name" class="lfs-input" />
+                <span asp-validation-for="Name"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="lfs-field-label d-block">Description</label>
+                <textarea asp-for="Description" rows="3" class="lfs-textarea"></textarea>
+                <span asp-validation-for="Description"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="StallNumber" class="lfs-field-label d-block">Stall number</label>
+                <input asp-for="StallNumber" type="number" class="lfs-input" />
+                <span asp-validation-for="StallNumber"></span>
+            </div>
+
+            <div class="d-grid d-sm-flex gap-2">
+                <button type="submit" class="btn btn-lfs-primary">Save Changes</button>
+                <a asp-action="Index" class="btn btn-lfs-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="lfs-card">
+        <h2 class="h5 fw-bold mb-3">Store cover image</h2>
+        <div class="lfs-cover-box rounded-2 mb-3" style="height: 200px;">
+            @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+            {
+                <img src="@Model.CoverImageUrl" alt="Store cover image" />
+            }
+            else { <span>Cover photo</span> }
+        </div>
+
+        <form id="uploadCoverForm" asp-controller="StoreImages" asp-action="UploadCover" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <label for="cover-image" class="lfs-field-label d-block mb-1">Upload cover image</label>
+            <input id="cover-image" name="file" type="file" accept="image/jpeg,image/png,image/webp" class="lfs-input mb-3" required />
+        </form>
+
+        <div class="d-grid d-sm-flex gap-2">
+            <button type="submit" form="uploadCoverForm" class="btn btn-lfs-primary">Upload image</button>
+            @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+            {
+                <form asp-controller="StoreImages" asp-action="RemoveCover" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-lfs-danger w-100">Remove image</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

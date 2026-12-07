@@ -1,53 +1,99 @@
 @model final_project.ViewModels.StoreRegisterViewModel
-@* TEMPORARY *@
-<h2>Register Your Store</h2>
-
-<form asp-action="RegisterStore" method="post">
-
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-    <div class="mb-3">
-        <label asp-for="StoreName"></label>
-        <input asp-for="StoreName" class="form-control" />
-        <span asp-validation-for="StoreName" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Email"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Password"></label>
-        <input asp-for="Password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="ConfirmPassword"></label>
-        <input asp-for="ConfirmPassword" class="form-control" />
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Description"></label>
-        <textarea asp-for="Description" class="form-control"></textarea>
-        <span asp-validation-for="Description" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="StallNumber"></label>
-        <input asp-for="StallNumber" type="number" class="form-control" />
-        <span asp-validation-for="StallNumber" class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary">
-        Register Store
-    </button>
-
-</form>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+@{
+    ViewData["Title"] = "Register your store";
 }
+
+<div class="lfs-auth-wrap">
+    <div class="w-100" style="max-width: 880px;">
+        <div class="d-md-none mb-3">
+            <h1 class="lfs-page-title mb-1">Register your store</h1>
+            <p class="text-muted small mb-0">An administrator reviews every registration before it goes live.</p>
+        </div>
+
+        <div class="lfs-auth-card row g-0">
+            <div class="col-md-5 lfs-auth-left d-none d-md-flex">
+                <h1 class="h3 fw-bold mb-2">Open your store<br />on Lagoon</h1>
+                <p class="small mb-0" style="color: #243813;">
+                    Tell us about your store. An administrator reviews every registration before it goes live.
+                </p>
+            </div>
+            <div class="col-md-7 lfs-auth-right">
+                <h2 class="h4 fw-bold mb-2 d-none d-md-block">Register your store</h2>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="mb-3"><span class="lfs-badge lfs-badge-signedin">Signed in as <strong>@User.Identity.Name</strong></span></div>
+                }
+
+                <form asp-controller="Account" asp-action="RegisterStore" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="lfs-banner-error"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-8">
+                            <label asp-for="StoreName" class="lfs-field-label d-block">Store name</label>
+                            <input asp-for="StoreName" class="lfs-input" placeholder="Your store name" required />
+                            <span asp-validation-for="StoreName"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="StallNumber" class="lfs-field-label d-block">Stall number</label>
+                            <input asp-for="StallNumber" class="lfs-input" placeholder="e.g. 12" />
+                            <span asp-validation-for="StallNumber"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Email" class="lfs-field-label d-block">Email address</label>
+                            <input asp-for="Email" type="email" class="lfs-input" placeholder="store@example.com" required />
+                            <span asp-validation-for="Email"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="lfs-pw-header">
+                                <label asp-for="Password" class="lfs-field-label mb-0">Password <span class="text-danger">*</span></label>
+                                <button type="button" class="lfs-pw-toggle" data-pw-toggle="StorePassword">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    <span class="lfs-pw-toggle-text">Show Password</span>
+                                </button>
+                            </div>
+                            <input asp-for="Password" id="StorePassword" type="password" class="lfs-input" data-pw-validate="StorePwChecklist" placeholder="At least 8 characters" autocomplete="new-password" required />
+                            <span asp-validation-for="Password"></span>
+
+                            <ul id="StorePwChecklist" class="lfs-pw-checklist">
+                                <li data-rule="length"><span class="lfs-pw-icon">•</span> 8 characters minimum</li>
+                                <li class="fw-semibold text-dark mt-1" style="gap: 0;">Must meet all of the following requirements:</li>
+                                <li data-rule="upper"><span class="lfs-pw-icon">•</span> One uppercase letter</li>
+                                <li data-rule="lower"><span class="lfs-pw-icon">•</span> One lowercase letter</li>
+                                <li data-rule="number"><span class="lfs-pw-icon">•</span> One number</li>
+                                <li data-rule="special"><span class="lfs-pw-icon">•</span> One special character (e.g. ~!@@#$%^&amp;*)</li>
+                            </ul>
+                        </div>
+                        <div class="col-12">
+                            <div class="lfs-pw-header">
+                                <label asp-for="ConfirmPassword" class="lfs-field-label mb-0">Confirm password <span class="text-danger">*</span></label>
+                                <button type="button" class="lfs-pw-toggle" data-pw-toggle="StoreConfirmPassword">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    <span class="lfs-pw-toggle-text">Show Password</span>
+                                </button>
+                            </div>
+                            <input asp-for="ConfirmPassword" id="StoreConfirmPassword" type="password" class="lfs-input" placeholder="Re-enter password" autocomplete="new-password" required />
+                            <span asp-validation-for="ConfirmPassword"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="lfs-field-label d-block">Description</label>
+                            <textarea asp-for="Description" rows="3" class="lfs-textarea" placeholder="Tell customers about your store..."></textarea>
+                            <span asp-validation-for="Description"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-lfs-primary w-100 py-2 mb-3">Submit for approval</button>
+                    <p class="small text-muted mb-0">
+                        Not ready yet? <a asp-controller="Home" asp-action="Index" class="fw-semibold" style="color: var(--lfs-forest);">Back to Stores</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

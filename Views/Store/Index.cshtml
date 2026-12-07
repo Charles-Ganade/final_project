@@ -1,267 +1,288 @@
-
+@using final_project.Models.Enums
 @model final_project.ViewModels.StoreIndexViewModel
 
-<h2>My Store</h2>
-
-@if (TempData["Success"] != null)
-{
-    <p class="text-success">@TempData["Success"]</p>
-}
-
-@if (TempData["Error"] != null)
-{
-    <p class="text-danger">@TempData["Error"]</p>
-}
-
-<form asp-controller="Account" asp-action="Logout" method="post">
-    <button type="submit" class="btn btn-link">Logout</button>
-</form>
-
-<h3>Store Profile</h3>
-
-@if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
-{
-    <img src="@Model.CoverImageUrl"
-         alt="Store cover image"
-         style="max-width: 400px;" />
-}
-
-<p><strong>Name:</strong> @Model.Store.Name</p>
-<p><strong>Description:</strong> @Model.Store.Description</p>
-<p><strong>Stall Number:</strong> @Model.Store.StallNumber</p>
-
-<a asp-action="EditProfile">Edit Profile</a>
-<a asp-action="RegistrationStatus">Registration Status</a>
-
-<hr />
-
-<h3>Add New Item</h3>
-
-<form asp-action="CreateItem" method="post">
-    <div>
-        <label asp-for="NewItem.Name">Item Name</label>
-        <input asp-for="NewItem.Name" required />
-    </div>
-
-    <div>
-        <label asp-for="NewItem.Description">Description</label>
-        <textarea asp-for="NewItem.Description"></textarea>
-    </div>
-
-    <div>
-        <label asp-for="NewItem.Price">Price</label>
-        <input asp-for="NewItem.Price"
-               type="number"
-               min="0"
-               step="0.01"
-               required />
-    </div>
-
-    <div>
-        <label asp-for="NewItem.IsAvailable">Available</label>
-        <input asp-for="NewItem.IsAvailable" />
-    </div>
-
-    <button type="submit">Add Item</button>
-</form>
-
-<hr />
-
-<h3>My Items</h3>
-
-@if (!Model.Store.Items.Any())
-{
-    <p>You haven't added any items yet.</p>
-}
-else
-{
-    @foreach (var item in Model.Store.Items.OrderBy(i => i.Name))
+@{
+    ViewData["Title"] = "My Store";
+    var statusBadge = Model.Store.ApprovalStatus switch
     {
-        <div class="item-card">
-            <h4>@item.Name</h4>
+        StoreApprovalStatus.Approved => "lfs-badge-approved",
+        StoreApprovalStatus.Rejected => "lfs-badge-rejected",
+        StoreApprovalStatus.Suspended => "lfs-badge-suspended",
+        _ => "lfs-badge-pending"
+    };
 
-            @if (Model.ItemImageUrls.TryGetValue(item.Id, out var itemImageUrl))
-            {
-                <img src="@itemImageUrl"
-                     alt="@item.Name"
-                     style="max-width: 200px;" />
-            }
-
-            <form asp-controller="StoreImages"
-                  asp-action="UploadItemImage"
-                  asp-route-id="@item.Id"
-                  method="post"
-                  enctype="multipart/form-data">
-                <label for="image-@item.Id">Item image</label>
-                <input id="image-@item.Id"
-                       name="file"
-                       type="file"
-                       accept="image/jpeg,image/png,image/webp"
-                       required />
-                <button type="submit">Upload image</button>
-            </form>
-
-            @if (Model.ItemImageUrls.ContainsKey(item.Id))
-            {
-                <form asp-controller="StoreImages"
-                      asp-action="RemoveItemImage"
-                      asp-route-id="@item.Id"
-                      method="post">
-                    <button type="submit">Remove image</button>
-                </form>
-            }
-
-            <p>@item.Description</p>
-            <p>Price: @item.Price.ToString("N2")</p>
-            <p>
-                Availability:
-                @(item.IsAvailable ? "Available" : "Unavailable")
-            </p>
-
-            <details>
-                <summary>Edit Item</summary>
-
-                <form asp-action="EditItem"
-                      asp-route-id="@item.Id"
-                      method="post">
-
-                    <div>
-                        <label for="name-@item.Id">Item Name</label>
-                        <input id="name-@item.Id"
-                               name="Name"
-                               value="@item.Name"
-                               required
-                               maxlength="150" />
-                    </div>
-
-                    <div>
-                        <label for="description-@item.Id">Description</label>
-                        <textarea id="description-@item.Id"
-                                  name="Description"
-                                  maxlength="1000">@item.Description</textarea>
-                    </div>
-
-                    <div>
-                        <label for="price-@item.Id">Price</label>
-                        <input id="price-@item.Id"
-                               name="Price"
-                               type="number"
-                               min="0"
-                               step="0.01"
-                               value="@item.Price"
-                               required />
-                    </div>
-
-                    <div>
-                        <label for="available-@item.Id">Available</label>
-                        <input id="available-@item.Id"
-                               name="IsAvailable"
-                               type="checkbox"
-                               value="true"
-                               checked="@item.IsAvailable" />
-                        <input name="IsAvailable" type="hidden" value="false" />
-                    </div>
-
-                    <button type="submit">Save Changes</button>
-                </form>
-            </details>
-
-            <form asp-action="ToggleItemAvailability"
-                  asp-route-id="@item.Id"
-                  method="post">
-                <button type="submit">
-                    @(item.IsAvailable ? "Mark Unavailable" : "Mark Available")
-                </button>
-            </form>
-
-            <form asp-action="DeleteItem"
-                  asp-route-id="@item.Id"
-                  method="post"
-                  onsubmit="return confirm('Are you sure you want to delete this item?');">
-                <button type="submit">Delete Item</button>
-            </form>
-        </div>
-
-        <hr />
-    }
-}
-
-
-<hr />
-
-<h3>Store Categories</h3>
-
-<form asp-action="UpdateCategories" method="post">
-    @if (!Model.AvailableCategories.Any())
+    var timeSlots = new List<(string Value, string Label)>();
+    for (int h = 0; h < 24; h++)
     {
-        <p>No categories are currently available.</p>
-    }
-    else
-    {
-        @foreach (var category in Model.AvailableCategories)
+        for (int m = 0; m < 60; m += 30)
         {
-            <div>
-                <label>
-                    <input type="checkbox"
-                           name="selectedCategoryIds"
-                           value="@category.Id"
-                           checked="@Model.SelectedCategoryIds.Contains(category.Id)" />
-
-                    @category.Name
-                </label>
-            </div>
+            var dt = new DateTime(2000, 1, 1, h, m, 0);
+            timeSlots.Add((dt.ToString("HH:mm"), dt.ToString("h:mm tt")));
         }
     }
+}
 
-    <button type="submit">Save Categories</button>
-</form>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <h1 class="lfs-page-title mb-0">My Store</h1>
+        <span class="lfs-badge @statusBadge">@Model.Store.ApprovalStatus</span>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="EditProfile" class="btn btn-lfs-outline btn-sm">Edit Profile</a>
+        <a asp-action="RegistrationStatus" class="btn btn-lfs-outline btn-sm">Registration Status</a>
+    </div>
+</div>
 
-<hr />
+@if (TempData["Success"] != null) { <div class="lfs-banner-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="lfs-banner-error">@TempData["Error"]</div> }
 
-<h3>Operating Hours</h3>
-
-<form asp-action="UpdateHours" method="post">
-    @for (int i = 0; i < Model.Hours.Count; i++)
-    {
-        var hour = Model.Hours[i];
-
-        <div>
-            <h4>@hour.DayOfWeek</h4>
-
-            <input type="hidden"
-                   name="Hours[@i].DayOfWeek"
-                   value="@((int)hour.DayOfWeek)" />
-
-            <label>
-                <input type="checkbox"
-                       name="Hours[@i].IsClosed"
-                       value="true"
-                       checked="@hour.IsClosed" />
-
-                Closed
-            </label>
-
-            <input type="hidden"
-                   name="Hours[@i].IsClosed"
-                   value="false" />
-
-            <div>
-                <label>Opening Time</label>
-                <input type="time"
-                       name="Hours[@i].OpenTime"
-                       value="@(hour.OpenTime?.ToString("HH:mm"))" />
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="lfs-card-flush mb-4">
+            <div class="lfs-cover-box" style="height: 210px;">
+                @if (!string.IsNullOrWhiteSpace(Model.CoverImageUrl))
+                {
+                    <img src="@Model.CoverImageUrl" alt="Store cover image" />
+                }
+                else { <span>Cover photo</span> }
             </div>
-
-            <div>
-                <label>Closing Time</label>
-                <input type="time"
-                       name="Hours[@i].CloseTime"
-                       value="@(hour.CloseTime?.ToString("HH:mm"))" />
+            <div class="p-4">
+                <h2 class="h6 fw-bold mb-2">Store Profile</h2>
+                <div class="small mb-1"><strong>Name:</strong> @Model.Store.Name</div>
+                <div class="small text-muted mb-1"><strong>Description:</strong> @Model.Store.Description</div>
+                <div class="small text-muted"><strong>Stall Number:</strong> @Model.Store.StallNumber</div>
             </div>
         </div>
 
-        <hr />
-    }
+        <h2 class="lfs-section-title">My Items</h2>
+        @if (!Model.Store.Items.Any())
+        {
+            <div class="lfs-card text-muted small">You haven't added any items yet.</div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var item in Model.Store.Items.OrderBy(i => i.Name))
+                {
+                    <div class="lfs-card p-3">
+                        <div class="d-flex gap-3 align-items-start mb-3">
+                            <div class="lfs-item-thumb">
+                                @if (Model.ItemImageUrls.TryGetValue(item.Id, out var itemImageUrl))
+                                {
+                                    <img src="@itemImageUrl" alt="@item.Name" />
+                                }
+                                else { <span>Photo</span> }
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div class="fw-bold">@item.Name</div>
+                                    <div class="fw-bold" style="color: var(--lfs-forest);">₱@item.Price.ToString("N2")</div>
+                                </div>
+                                <p class="text-muted small mb-0">@item.Description</p>
+                            </div>
+                        </div>
 
-    <button type="submit">Save Operating Hours</button>
-</form>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top" style="border-color: var(--lfs-border) !important;">
+                            <span class="lfs-badge @(item.IsAvailable ? "lfs-badge-approved" : "lfs-badge-rejected")">
+                                @(item.IsAvailable ? "Available" : "Unavailable")
+                            </span>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <form asp-action="ToggleItemAvailability" asp-route-id="@item.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-lfs-outline btn-sm">
+                                        @(item.IsAvailable ? "Mark Unavailable" : "Mark Available")
+                                    </button>
+                                </form>
+                                <form asp-action="DeleteItem" asp-route-id="@item.Id" method="post"
+                                      class="lfs-confirm-delete"
+                                      data-title="Delete this item?"
+                                      data-message="Are you sure you want to delete this item? This cannot be undone.">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-lfs-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <details class="mt-3 pt-2 border-top" style="border-color: var(--lfs-border) !important;">
+                            <summary class="small fw-semibold" style="cursor: pointer; color: var(--lfs-forest);">
+                                Edit Item &amp; Upload Image
+                            </summary>
+
+                            <div class="mt-3">
+                                <form asp-action="EditItem" asp-route-id="@item.Id" method="post" class="mb-3">
+                                    @Html.AntiForgeryToken()
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-md-8">
+                                            <label class="lfs-field-label d-block" for="name-@item.Id">Item Name</label>
+                                            <input id="name-@item.Id" name="Name" value="@item.Name" class="lfs-input" required maxlength="150" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="lfs-field-label d-block" for="price-@item.Id">Price (₱)</label>
+                                            <input id="price-@item.Id" name="Price" type="number" min="0" step="0.01" value="@item.Price" class="lfs-input" required />
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="lfs-field-label d-block" for="description-@item.Id">Description</label>
+                                        <textarea id="description-@item.Id" name="Description" rows="2" class="lfs-textarea" maxlength="1000">@item.Description</textarea>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input id="available-@item.Id" name="IsAvailable" type="checkbox" value="true" checked="@item.IsAvailable" class="form-check-input" />
+                                        <input name="IsAvailable" type="hidden" value="false" />
+                                        <label class="form-check-label small" for="available-@item.Id">Available</label>
+                                    </div>
+                                    <button type="submit" class="btn btn-lfs-primary btn-sm">Save Changes</button>
+                                </form>
+
+                                <div class="d-flex flex-wrap align-items-end gap-2 pt-2 border-top" style="border-color: var(--lfs-border) !important;">
+                                    <form asp-controller="StoreImages" asp-action="UploadItemImage" asp-route-id="@item.Id" method="post" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+                                        @Html.AntiForgeryToken()
+                                        <div>
+                                            <label class="lfs-field-label d-block" for="image-@item.Id">Item image</label>
+                                            <input id="image-@item.Id" name="file" type="file" accept="image/jpeg,image/png,image/webp" class="lfs-input py-1" required />
+                                        </div>
+                                        <button type="submit" class="btn btn-lfs-outline btn-sm">Upload Image</button>
+                                    </form>
+                                    @if (Model.ItemImageUrls.ContainsKey(item.Id))
+                                    {
+                                        <form asp-controller="StoreImages" asp-action="RemoveItemImage" asp-route-id="@item.Id" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-lfs-danger btn-sm">Remove Image</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="lfs-card">
+            <h2 class="h6 fw-bold mb-3">Add New Item</h2>
+            <form asp-action="CreateItem" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <label asp-for="NewItem.Name" class="lfs-field-label d-block">Item Name</label>
+                    <input asp-for="NewItem.Name" class="lfs-input" placeholder="e.g. Chicken Adobo Rice" required />
+                </div>
+                <div class="mb-2">
+                    <label asp-for="NewItem.Description" class="lfs-field-label d-block">Description</label>
+                    <textarea asp-for="NewItem.Description" rows="2" class="lfs-textarea" placeholder="Short description..."></textarea>
+                </div>
+                <div class="mb-2">
+                    <label asp-for="NewItem.Price" class="lfs-field-label d-block">Price (₱)</label>
+                    <input asp-for="NewItem.Price" type="number" min="0" step="0.01" class="lfs-input" required />
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="NewItem.IsAvailable" class="form-check-input" />
+                    <label asp-for="NewItem.IsAvailable" class="form-check-label small">Available</label>
+                </div>
+                <button type="submit" class="btn btn-lfs-primary w-100">Add Item</button>
+            </form>
+        </div>
+
+        <div class="lfs-card">
+            <h2 class="h6 fw-bold mb-1">Store Categories</h2>
+            <p class="text-muted small mb-2">Choose the categories customers can filter by.</p>
+            <form asp-action="UpdateCategories" method="post">
+                @Html.AntiForgeryToken()
+                @if (!Model.AvailableCategories.Any())
+                {
+                    <p class="text-muted small">No categories are currently available.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var category in Model.AvailableCategories)
+                        {
+                            bool selected = Model.SelectedCategoryIds.Contains(category.Id);
+                            <label class="lfs-chip @(selected ? "lfs-chip-active" : "")" style="cursor: pointer;">
+                                <input type="checkbox" name="selectedCategoryIds" value="@category.Id" checked="@selected" class="me-1" />
+                                @category.Name
+                            </label>
+                        }
+                    </div>
+                }
+                <button type="submit" class="btn btn-lfs-primary btn-sm">Save Categories</button>
+            </form>
+        </div>
+
+        <div class="lfs-card">
+            <h2 class="h6 fw-bold mb-3">Opening Hours</h2>
+
+            <div class="lfs-quick-apply mb-3">
+                <div class="small fw-semibold mb-2">Quick Apply</div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <select id="quickOpenTime" class="lfs-input py-1 px-2 small">
+                            @foreach (var slot in timeSlots)
+                            {
+                                <option value="@slot.Value" selected="@(slot.Value == "08:00" ? "selected" : null)">@slot.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <select id="quickCloseTime" class="lfs-input py-1 px-2 small">
+                            @foreach (var slot in timeSlots)
+                            {
+                                <option value="@slot.Value" selected="@(slot.Value == "17:00" ? "selected" : null)">@slot.Label</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" id="btnApplyWeekdays" class="btn btn-lfs-outline btn-sm flex-fill">Apply Mon–Fri</button>
+                    <button type="button" id="btnApplyAll" class="btn btn-lfs-outline btn-sm flex-fill">Apply All</button>
+                </div>
+            </div>
+
+            <form asp-action="UpdateHours" method="post">
+                @Html.AntiForgeryToken()
+                @for (int i = 0; i < Model.Hours.Count; i++)
+                {
+                    var hour = Model.Hours[i];
+                    var openVal = hour.OpenTime?.ToString("HH:mm") ?? "";
+                    var closeVal = hour.CloseTime?.ToString("HH:mm") ?? "";
+
+                    <div class="lfs-hour-row" data-day="@hour.DayOfWeek">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold">@hour.DayOfWeek</span>
+                            <label class="d-inline-flex align-items-center gap-1 small text-muted mb-0" style="cursor: pointer;">
+                                <input type="checkbox"
+                                       class="form-check-input m-0 lfs-closed-toggle"
+                                       name="Hours[@i].IsClosed"
+                                       value="true"
+                                       checked="@hour.IsClosed" />
+                                Closed
+                            </label>
+                        </div>
+                        <input type="hidden" name="Hours[@i].DayOfWeek" value="@((int)hour.DayOfWeek)" />
+                        <input type="hidden" name="Hours[@i].IsClosed" value="false" />
+
+                        <div class="d-flex gap-2 mt-2 lfs-hour-times @(hour.IsClosed ? "d-none" : "")">
+                            <select name="Hours[@i].OpenTime" class="lfs-input py-1 px-2 small lfs-open-select">
+                                <option value="">Open</option>
+                                @foreach (var slot in timeSlots)
+                                {
+                                    <option value="@slot.Value" selected="@(openVal == slot.Value ? "selected" : null)">@slot.Label</option>
+                                }
+                            </select>
+                            <select name="Hours[@i].CloseTime" class="lfs-input py-1 px-2 small lfs-close-select">
+                                <option value="">Close</option>
+                                @foreach (var slot in timeSlots)
+                                {
+                                    <option value="@slot.Value" selected="@(closeVal == slot.Value ? "selected" : null)">@slot.Label</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                }
+                <button type="submit" class="btn btn-lfs-primary btn-sm">Save Hours</button>
+                <button type="button" id="btnResetHours" class="btn btn-lfs-outline btn-sm">Reset All</button>
+            </form>
+        </div>
+    </div>
+</div>

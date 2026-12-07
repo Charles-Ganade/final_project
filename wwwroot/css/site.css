@@ -1,31 +1,221 @@
-html {
-  font-size: 14px;
+/* Lagoon Food Store — 1:1 Figma Design System */
+:root {
+    --lfs-forest: #385A21;
+    --lfs-forest-hover: #2C4819;
+    --lfs-lime: #96C846;
+    --lfs-beige: #F0E6D2;
+    --lfs-surface: #FDFBF7;
+    --lfs-sand: #E2D4B0;
+    --lfs-border: #DFD5BF;
+    --lfs-brown: #7D5C43;
+    --lfs-orange: #EE9B4B;
+    --lfs-orange-hover: #DC8938;
+    --lfs-red: #9E341B;
+    --lfs-red-hover: #822914;
+    --lfs-text: #1F1D1A;
+    --lfs-muted: #6B6356;
+    --lfs-radius: 14px;
+    --lfs-radius-sm: 8px;
+    --lfs-shadow: 0 2px 8px rgba(56, 40, 20, 0.05);
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+html, body {
+    height: 100%;
+    margin: 0;
+    background-color: var(--lfs-beige);
+    color: var(--lfs-text);
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+body { display: flex; flex-direction: column; min-height: 100vh; }
+main.lfs-main { flex: 1 0 auto; padding: 2.25rem 0 3.75rem; }
+.container { max-width: 1120px; }
+
+/* Navbar & Footer */
+.lfs-navbar { background-color: var(--lfs-forest); padding: 0.72rem 0; }
+.lfs-brand { display: inline-flex; align-items: center; gap: 0.55rem; color: #FFFFFF !important; font-weight: 700; font-size: 1.05rem; text-decoration: none; }
+.lfs-brand-dot { width: 20px; height: 20px; border-radius: 50%; background-color: var(--lfs-lime); flex-shrink: 0; }
+.lfs-navbar .nav-link { color: rgba(255, 255, 255, 0.85) !important; font-size: 0.88rem; font-weight: 500; padding: 0.35rem 0.7rem; }
+.lfs-navbar .nav-link:hover, .lfs-navbar .nav-link.active { color: #FFFFFF !important; font-weight: 600; }
+.lfs-nav-user { color: rgba(255, 255, 255, 0.85); font-size: 0.86rem; }
+.lfs-logout-btn { background: none; border: none; color: rgba(255, 255, 255, 0.9); font-size: 0.86rem; font-weight: 500; padding: 0.35rem 0.4rem; cursor: pointer; }
+.lfs-logout-btn:hover { color: #FFFFFF; text-decoration: underline; }
+.lfs-footer { flex-shrink: 0; background-color: var(--lfs-brown); color: #F5EDE0; text-align: center; padding: 1.05rem 1rem; font-size: 0.82rem; }
+
+/* Typography & Cards */
+.lfs-page-title { font-size: 2rem; font-weight: 700; margin-bottom: 0.35rem; letter-spacing: -0.02em; }
+.lfs-page-subtitle { color: var(--lfs-muted); font-size: 0.94rem; margin-bottom: 1.6rem; }
+.lfs-section-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.9rem; }
+.lfs-card { background-color: var(--lfs-surface); border: 1px solid var(--lfs-border); border-radius: var(--lfs-radius); padding: 1.5rem; box-shadow: var(--lfs-shadow); }
+.lfs-card-flush { background-color: var(--lfs-surface); border: 1px solid var(--lfs-border); border-radius: var(--lfs-radius); overflow: hidden; box-shadow: var(--lfs-shadow); }
+.lfs-card-accent-orange { border-top: 6px solid var(--lfs-orange); }
+.lfs-card-accent-lime { border-top: 6px solid var(--lfs-lime); }
+
+/* Banners */
+.lfs-banner-success { background-color: var(--lfs-lime); color: #1F330D; font-weight: 600; font-size: 0.86rem; padding: 0.65rem 1rem; border-radius: var(--lfs-radius-sm); margin-bottom: 1.25rem; }
+.lfs-banner-error { background-color: var(--lfs-red); color: #FFFFFF; font-weight: 500; font-size: 0.85rem; padding: 0.6rem 0.9rem; border-radius: var(--lfs-radius-sm); margin-bottom: 1rem; }
+.lfs-hero { background-color: var(--lfs-lime); border-radius: var(--lfs-radius); padding: 2.6rem 2rem; text-align: center; margin-bottom: 1.75rem; }
+.lfs-cta-banner { background-color: var(--lfs-forest); color: #FFFFFF; border-radius: var(--lfs-radius); padding: 1.5rem 2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+
+/* Split Auth Card */
+.lfs-auth-wrap { min-height: calc(100vh - 210px); display: flex; align-items: center; justify-content: center; }
+.lfs-auth-card { width: 100%; max-width: 880px; background-color: var(--lfs-surface); border: 1px solid var(--lfs-border); border-radius: var(--lfs-radius); overflow: hidden; box-shadow: var(--lfs-shadow); }
+.lfs-auth-left { background-color: var(--lfs-lime); color: var(--lfs-text); padding: 3rem 2.25rem; display: flex; flex-direction: column; justify-content: center; }
+.lfs-auth-right { padding: 2.75rem 2.5rem; }
+
+/* Buttons */
+.btn-lfs-primary { background-color: var(--lfs-forest); border: 1px solid var(--lfs-forest); color: #FFFFFF; font-weight: 600; font-size: 0.88rem; padding: 0.52rem 1.2rem; border-radius: var(--lfs-radius-sm); }
+.btn-lfs-primary:hover { background-color: var(--lfs-forest-hover); border-color: var(--lfs-forest-hover); color: #FFFFFF; }
+.btn-lfs-outline { background-color: #FFFFFF; border: 1px solid var(--lfs-forest); color: var(--lfs-forest); font-weight: 600; font-size: 0.88rem; padding: 0.52rem 1.2rem; border-radius: var(--lfs-radius-sm); }
+.btn-lfs-outline:hover { background-color: #EFF5E6; color: var(--lfs-forest-hover); }
+.btn-lfs-hero-outline { background-color: transparent; border: 1px solid var(--lfs-forest); color: #1F330D; font-weight: 600; font-size: 0.88rem; padding: 0.52rem 1.2rem; border-radius: var(--lfs-radius-sm); }
+.btn-lfs-hero-outline:hover { background-color: rgba(56, 90, 33, 0.1); color: #1F330D; }
+.btn-lfs-danger { background-color: var(--lfs-red); border: 1px solid var(--lfs-red); color: #FFFFFF; font-weight: 600; font-size: 0.88rem; padding: 0.52rem 1.2rem; border-radius: var(--lfs-radius-sm); }
+.btn-lfs-danger:hover { background-color: var(--lfs-red-hover); border-color: var(--lfs-red-hover); color: #FFFFFF; }
+.btn-lfs-orange { background-color: var(--lfs-orange); border: 1px solid var(--lfs-orange); color: #2B1E12; font-weight: 600; font-size: 0.86rem; padding: 0.45rem 1.05rem; border-radius: var(--lfs-radius-sm); }
+.btn-lfs-orange:hover { background-color: var(--lfs-orange-hover); border-color: var(--lfs-orange-hover); color: #2B1E12; }
+
+/* Tables */
+.lfs-table-card { background-color: var(--lfs-surface); border: 1px solid var(--lfs-border); border-radius: var(--lfs-radius); overflow: hidden; box-shadow: var(--lfs-shadow); }
+.lfs-table { width: 100%; margin: 0; border-collapse: collapse; }
+.lfs-table thead th { background-color: var(--lfs-sand); font-weight: 600; font-size: 0.85rem; padding: 0.85rem 1.25rem; }
+.lfs-table tbody td { padding: 0.95rem 1.25rem; border-top: 1px solid var(--lfs-border); vertical-align: middle; font-size: 0.92rem; }
+
+/* Badges & Chips */
+.lfs-badge { display: inline-block; padding: 0.24rem 0.72rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; line-height: 1.2; }
+.lfs-badge-pending { background-color: var(--lfs-orange); color: #2B1E12; }
+.lfs-badge-approved { background-color: var(--lfs-lime); color: #1F330D; }
+.lfs-badge-rejected { background-color: var(--lfs-red); color: #FFFFFF; }
+.lfs-badge-suspended { background-color: var(--lfs-brown); color: #FFFFFF; }
+.lfs-badge-stall { background-color: var(--lfs-brown); color: #FFFFFF; border-radius: 6px; font-size: 0.74rem; }
+.lfs-badge-signedin { background-color: var(--lfs-sand); color: var(--lfs-text); border-radius: 6px; padding: 0.3rem 0.7rem; }
+
+.lfs-chip { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background-color: var(--lfs-surface); color: var(--lfs-text); border: 1px solid var(--lfs-border); }
+.lfs-chip-active, .lfs-chip-inc { background-color: var(--lfs-lime); border-color: var(--lfs-lime); color: #1F330D; }
+.lfs-chip-exc { background-color: var(--lfs-red); border-color: var(--lfs-red); color: #FFFFFF; }
+
+/* Forms, Password Fix & Validation States */
+.lfs-field-label { font-size: 0.78rem; font-weight: 600; color: var(--lfs-text); margin-bottom: 0.28rem; }
+.lfs-field-value { font-size: 0.94rem; margin-bottom: 0.95rem; }
+.lfs-input, .lfs-textarea { width: 100%; background-color: #FFFFFF; border: 1px solid var(--lfs-border); border-radius: var(--lfs-radius-sm); padding: 0.56rem 0.85rem; font-size: 0.9rem; color: var(--lfs-text); }
+.lfs-input:focus, .lfs-textarea:focus { outline: none; border-color: var(--lfs-forest); box-shadow: 0 0 0 3px rgba(56, 90, 33, 0.14); }
+input[type="password"].lfs-input { padding-right: 2.5rem; }
+input[type="password"].lfs-input::-ms-reveal { cursor: pointer; margin-right: 0.25rem; }
+.input-validation-error, .lfs-input.input-validation-error, .lfs-textarea.input-validation-error { border: 1.5px solid var(--lfs-red) !important; }
+.field-validation-error { color: var(--lfs-red) !important; font-size: 0.78rem; display: block; margin-top: 0.25rem; }
+.validation-summary-valid { display: none; }
+.validation-summary-errors ul { margin: 0; padding-left: 1.1rem; }
+
+/* Media Boxes */
+.lfs-cover-box { background-color: var(--lfs-sand); height: 165px; display: flex; align-items: center; justify-content: center; color: var(--lfs-muted); font-size: 0.82rem; overflow: hidden; }
+.lfs-cover-box img, .lfs-item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.lfs-cover-lg { height: 270px; border-radius: var(--lfs-radius); }
+.lfs-item-thumb { width: 60px; height: 60px; border-radius: 8px; background-color: var(--lfs-sand); flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; color: var(--lfs-muted); }
+.lfs-step-badge { width: 28px; height: 28px; border-radius: 50%; background-color: var(--lfs-lime); color: #1F330D; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.65rem; }
+
+/* Tri-state Filter Pill & Star Rating */
+.lfs-tristate { display: inline-flex; border: 1px solid var(--lfs-border); border-radius: 8px; overflow: hidden; background: #FFFFFF; }
+.lfs-tristate input[type="radio"] { display: none; }
+.lfs-tristate label { padding: 0.26rem 0.62rem; font-size: 0.76rem; font-weight: 500; cursor: pointer; margin: 0; color: var(--lfs-muted); }
+.lfs-tristate input[value="any"]:checked + label { background-color: var(--lfs-sand); color: var(--lfs-text); font-weight: 600; }
+.lfs-tristate input[value="include"]:checked + label { background-color: var(--lfs-lime); color: #1F330D; font-weight: 600; }
+.lfs-tristate input[value="exclude"]:checked + label { background-color: var(--lfs-red); color: #FFFFFF; font-weight: 600; }
+.lfs-stars { display: inline-flex; flex-direction: row-reverse; gap: 0.22rem; }
+.lfs-stars input { display: none; }
+.lfs-stars label { font-size: 1.65rem; color: var(--lfs-sand); cursor: pointer; }
+.lfs-stars input:checked ~ label, .lfs-stars label:hover, .lfs-stars label:hover ~ label { color: var(--lfs-orange); }
+
+/* Mobile Drawer, Bottom Sheet & Modals */
+.lfs-offcanvas, .lfs-modal-content { background-color: var(--lfs-surface); border: 1px solid var(--lfs-border); border-radius: var(--lfs-radius); }
+.lfs-offcanvas .lfs-drawer-link { display: block; padding: 0.85rem 0; border-bottom: 1px solid var(--lfs-border); color: var(--lfs-text); text-decoration: none; font-weight: 500; }
+.lfs-sheet-handle { width: 44px; height: 4px; background-color: var(--lfs-sand); border-radius: 999px; margin: 0 auto 1rem; }
+
+/* Password Header & Toggle */
+.lfs-pw-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.35rem;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+.lfs-pw-toggle {
+    background: none;
+    border: none;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #4A4A45;
+    cursor: pointer;
+    user-select: none;
 }
 
-body {
-  margin-bottom: 60px;
+.lfs-pw-toggle:hover {
+    color: var(--lfs-forest, #385A21);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.lfs-input.is-valid-pw {
+    border-color: #198754 !important;
+    box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.15);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+/* Live Password Checklist */
+.lfs-pw-checklist {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0 0;
+    font-size: 0.85rem;
+    color: #5C5C57;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.lfs-pw-checklist li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: color 0.15s ease;
+}
+
+.lfs-pw-checklist li .lfs-pw-icon {
+    width: 1rem;
+    text-align: center;
+    font-weight: 700;
+    color: #8C8C85;
+}
+
+.lfs-pw-checklist li.met {
+    color: #198754;
+    font-weight: 500;
+}
+
+.lfs-pw-checklist li.met .lfs-pw-icon {
+    color: #198754;
+}
+
+/* Hide Edge/IE built-in password reveal & clear icons */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+/* Opening Hours Quick Apply & Rows */
+.lfs-quick-apply {
+    background-color: #F6F5EF;
+    border: 1px solid #E3E1D6;
+    border-radius: 10px;
+    padding: 0.75rem;
+}
+
+.lfs-hour-row {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #EAE8DF;
+}
+
+.lfs-hour-row:last-of-type {
+    border-bottom: none;
 }

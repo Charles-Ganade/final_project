@@ -1,13 +1,27 @@
-<h2>Admin Dashboard</h2>
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
 
-<a asp-controller="Admin" asp-action="PendingStores">
-    Pending Store Registrations
-</a>
+<h1 class="lfs-page-title">Admin Dashboard</h1>
+<p class="lfs-page-subtitle">Review new stores and manage the categories customers filter by.</p>
 
-<a asp-controller="Admin" asp-action="Categories">
-    Manage Categories
-</a>
-
-<form asp-controller="Account" asp-action="Logout" method="post">
-    <button type="submit" class="btn btn-link">Logout</button>
-</form>
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="lfs-card lfs-card-accent-orange h-100 d-flex flex-column">
+            <h2 class="h5 fw-bold mb-2">Pending Store Registrations</h2>
+            <p class="text-muted small mb-4 flex-grow-1">Review new store applications, then approve, reject, or suspend stores.</p>
+            <div>
+                <a asp-action="PendingStores" class="btn btn-lfs-primary w-100 w-sm-auto">Review Pending Stores</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="lfs-card lfs-card-accent-lime h-100 d-flex flex-column">
+            <h2 class="h5 fw-bold mb-2">Manage Categories</h2>
+            <p class="text-muted small mb-4 flex-grow-1">Create, rename, and delete the food categories used to filter stores.</p>
+            <div>
+                <a asp-action="Categories" class="btn btn-lfs-outline w-100 w-sm-auto">Manage Categories</a>
+            </div>
+        </div>
+    </div>
+</div>

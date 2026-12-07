@@ -10,7 +10,8 @@ namespace final_project.Services
         Task<HomeIndexViewModel> GetIndexViewModelAsync(
             string? searchTerm,
             IEnumerable<string?> categoryFilterValues,
-            string? categoryMatchMode);
+            string? categoryMatchMode,
+            string? sortBy = null);
 
         Task<PublicStoreDetailsViewModel?> GetStoreDetailsAsync(
             string id,

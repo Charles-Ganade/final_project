@@ -1,35 +1,32 @@
-@using final_project.Models.Enums
 @model final_project.Models.Store
-
-<form asp-controller="Account" asp-action="Logout" method="post">
-    <button type="submit" class="btn btn-link">Log Out</button>
-</form>
-
-<h2>Store Registration Status</h2>
-
-<p><strong>Store:</strong> @Model.Name</p>
-
-@if (Model.ApprovalStatus == StoreApprovalStatus.Pending)
-{
-    <p>Your store registration is awaiting administrator approval.</p>
-}
-else if (Model.ApprovalStatus == StoreApprovalStatus.Approved)
-{
-    <p>Your store has been approved.</p>
-}
-else if (Model.ApprovalStatus == StoreApprovalStatus.Rejected)
-{
-    <p>Your store registration was rejected.</p>
-
-    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+@using final_project.Models.Enums
+@{
+    ViewData["Title"] = "Store Registration Status";
+    var badgeClass = Model.ApprovalStatus switch
     {
-        <p>Reason: @Model.RejectionReason</p>
+        StoreApprovalStatus.Approved => "lfs-badge-approved",
+        StoreApprovalStatus.Rejected => "lfs-badge-rejected",
+        StoreApprovalStatus.Suspended => "lfs-badge-suspended",
+        _ => "lfs-badge-pending"
+    };
+    var statusText = Model.ApprovalStatus switch
+    {
+        StoreApprovalStatus.Approved => "Your store has been approved.",
+        StoreApprovalStatus.Rejected => "Your store registration was rejected.",
+        StoreApprovalStatus.Suspended => "Your store has been suspended. Please contact an administrator.",
+        _ => "Your store registration is awaiting administrator approval."
+    };
+}
+
+<h1 class="lfs-page-title mb-2">Store Registration Status</h1>
+<p class="small text-muted mb-4"><strong>Store:</strong> @Model.Name</p>
+
+<div class="lfs-card" style="max-width: 560px;">
+    <span class="lfs-badge @badgeClass mb-3">@Model.ApprovalStatus</span>
+    <p class="mb-3">@statusText</p>
+    @if (Model.ApprovalStatus == StoreApprovalStatus.Rejected && !string.IsNullOrWhiteSpace(Model.RejectionReason))
+    {
+        <p class="small text-muted mb-3">Reason: @Model.RejectionReason</p>
     }
-}
-else if (Model.ApprovalStatus == StoreApprovalStatus.Suspended)
-{
-    <p>Your store has been suspended. Please contact an administrator.</p>
-}
-
-
-<a asp-action="Index">Back to Store</a>
+    <a asp-action="Index" class="btn btn-lfs-outline btn-sm">Back to Store</a>
+</div>

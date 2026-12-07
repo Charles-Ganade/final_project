@@ -132,6 +132,9 @@ namespace final_project.Controllers
         [AllowAnonymous]
         public IActionResult RegisterStore()
         {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", User.IsInRole("Store") ? "Store" : "Home");
+
             return View();
         }
 
@@ -140,6 +143,9 @@ namespace final_project.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RegisterStore(StoreRegisterViewModel model)
         {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", User.IsInRole("Store") ? "Store" : "Home");
+
             if (!ModelState.IsValid)
                 return View(model);
 
