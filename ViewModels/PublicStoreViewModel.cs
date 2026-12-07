@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 
@@ -14,6 +13,9 @@ namespace final_project.Models.ViewModels
         public double AverageRating { get; set; }
         public int RatingCount { get; set; }
         public List<string> Categories { get; set; } = new();
+        public bool IsOpenNow { get; set; }
+        public decimal? MinPrice { get; set; }
+        public decimal? MaxPrice { get; set; }
     }
 
     public class PublicStoreDetailsViewModel : PublicStoreViewModel
@@ -24,7 +26,6 @@ namespace final_project.Models.ViewModels
         public List<PublicRatingViewModel> Ratings { get; set; } = new();
 
         public StoreRatingViewModel? MyRating { get; set; }
-
     }
 
     public class PublicItemViewModel

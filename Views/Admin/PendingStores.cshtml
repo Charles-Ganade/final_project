@@ -1,35 +1,52 @@
 @model IEnumerable<final_project.Models.Store>
 
-<h2>Pending Store Registrations</h2>
+@{
+    ViewData["Title"] = "Pending Store Registrations";
+}
+
+<h1 class="lfs-page-title mb-4">Pending Store Registrations</h1>
 
 @if (!Model.Any())
 {
-    <p>There are no pending registrations.</p>
+    <div class="lfs-card text-center py-4">
+        <div class="text-muted small mb-1">Empty state</div>
+        <div class="fw-semibold">There are no pending registrations.</div>
+    </div>
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Store Name</th>
-                <th>Stall Number</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var store in Model)
-            {
+    <div class="lfs-table-card d-none d-md-block">
+        <table class="lfs-table">
+            <thead>
                 <tr>
-                    <td>@store.Name</td>
-                    <td>@store.StallNumber</td>
-                    <td>
-                        <a asp-action="StoreDetails"
-                           asp-route-id="@store.AccountId">
-                            Review
-                        </a>
-                    </td>
+                    <th>Store Name</th>
+                    <th>Stall Number</th>
+                    <th class="text-end"></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var store in Model)
+                {
+                    <tr>
+                        <td class="fw-medium">@store.Name</td>
+                        <td>@store.StallNumber</td>
+                        <td class="text-end">
+                            <a asp-action="StoreDetails" asp-route-id="@store.AccountId" class="btn btn-lfs-primary btn-sm px-3">Review</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-column gap-3 d-md-none">
+        @foreach (var store in Model)
+        {
+            <div class="lfs-card p-3">
+                <h2 class="h6 fw-bold mb-1">@store.Name</h2>
+                <div class="small text-muted mb-3"><strong>Stall Number:</strong> @store.StallNumber</div>
+                <a asp-action="StoreDetails" asp-route-id="@store.AccountId" class="btn btn-lfs-primary w-100">Review</a>
+            </div>
+        }
+    </div>
 }

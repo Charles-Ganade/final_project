@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 
 namespace final_project.Models.ViewModels
@@ -9,6 +8,9 @@ namespace final_project.Models.ViewModels
 
         // "and" or "or"
         public string CategoryMatchMode { get; set; } = "or";
+
+        // "name", "open", "rating", or "stall"
+        public string SortBy { get; set; } = "name";
 
         public List<PublicStoreViewModel> Stores { get; set; } = new();
         public List<CategoryFilterOptionViewModel> Categories { get; set; } = new();

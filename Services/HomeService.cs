@@ -35,7 +35,8 @@ namespace final_project.Services
         public async Task<HomeIndexViewModel> GetIndexViewModelAsync(
             string? searchTerm,
             IEnumerable<string?> categoryFilterValues,
-            string? categoryMatchMode)
+            string? categoryMatchMode,
+            string? sortBy = null)
         {
             searchTerm = searchTerm?.Trim() ?? string.Empty;
 
@@ -51,6 +52,15 @@ namespace final_project.Services
 
             if (matchMode != "and" && matchMode != "or")
                 matchMode = "or";
+
+            var normalizedSort = sortBy?.ToLowerInvariant();
+            if (normalizedSort != "rating" &&
+                normalizedSort != "stall" &&
+                normalizedSort != "open" &&
+                normalizedSort != "name")
+            {
+                normalizedSort = "name";
+            }
 
             var includedCategoryIds = categorySelections
                 .Where(selection => selection.Selection == "include")
@@ -104,6 +114,8 @@ namespace final_project.Services
                     .ThenInclude(category => category.Category)
                 .Include(store => store.Ratings)
                 .Include(store => store.CoverImageFile)
+                .Include(store => store.StoreHours)
+                .Include(store => store.Items)
                 .OrderBy(store => store.Name)
                 .ToListAsync();
 
@@ -112,10 +124,28 @@ namespace final_project.Services
                 .OrderBy(category => category.Name)
                 .ToListAsync();
 
+            var phNow = DateTime.UtcNow.AddHours(8);
+            var today = phNow.DayOfWeek;
+            var currentTime = TimeOnly.FromDateTime(phNow);
+
             var storeViewModels = new List<PublicStoreViewModel>();
 
             foreach (var store in stores)
             {
+                var todayHour = store.StoreHours.FirstOrDefault(h => h.DayOfWeek == today);
+                bool isOpenNow = todayHour != null &&
+                                 !todayHour.IsClosed &&
+                                 todayHour.OpenTime.HasValue &&
+                                 todayHour.CloseTime.HasValue &&
+                                 (todayHour.OpenTime.Value <= todayHour.CloseTime.Value
+                                     ? currentTime >= todayHour.OpenTime.Value && currentTime <= todayHour.CloseTime.Value
+                                     : currentTime >= todayHour.OpenTime.Value || currentTime <= todayHour.CloseTime.Value);
+
+                var availablePrices = store.Items
+                    .Where(item => item.IsAvailable)
+                    .Select(item => item.Price)
+                    .ToList();
+
                 storeViewModels.Add(new PublicStoreViewModel
                 {
                     Id = store.AccountId,
@@ -133,14 +163,38 @@ namespace final_project.Services
                     RatingCount = store.Ratings.Count,
                     Categories = store.StoreCategories
                         .Select(category => category.Category.Name)
-                        .ToList()
+                        .ToList(),
+                    IsOpenNow = isOpenNow,
+                    MinPrice = availablePrices.Count > 0 ? availablePrices.Min() : null,
+                    MaxPrice = availablePrices.Count > 0 ? availablePrices.Max() : null
                 });
             }
+
+            storeViewModels = normalizedSort switch
+            {
+                "rating" => storeViewModels
+                    .OrderByDescending(s => s.AverageRating)
+                    .ThenByDescending(s => s.RatingCount)
+                    .ThenBy(s => s.Name)
+                    .ToList(),
+                "stall" => storeViewModels
+                    .OrderBy(s => s.StallNumber ?? int.MaxValue)
+                    .ThenBy(s => s.Name)
+                    .ToList(),
+                "open" => storeViewModels
+                    .OrderByDescending(s => s.IsOpenNow)
+                    .ThenBy(s => s.Name)
+                    .ToList(),
+                _ => storeViewModels
+                    .OrderBy(s => s.Name)
+                    .ToList()
+            };
 
             return new HomeIndexViewModel
             {
                 SearchTerm = searchTerm,
                 CategoryMatchMode = matchMode,
+                SortBy = normalizedSort,
                 Categories = categories.Select(category =>
                 {
                     var selection = categorySelections

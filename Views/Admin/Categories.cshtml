@@ -1,54 +1,77 @@
 @model IEnumerable<final_project.Models.Category>
 
-<h2>Manage Categories</h2>
-
-@if (TempData["Success"] != null)
-{
-    <p class="text-success">@TempData["Success"]</p>
+@{
+    ViewData["Title"] = "Manage Categories";
 }
 
-@if (TempData["Error"] != null)
-{
-    <p class="text-danger">@TempData["Error"]</p>
-}
+<h1 class="lfs-page-title mb-4">Manage Categories</h1>
 
-<h3>Create Category</h3>
+@if (TempData["Success"] != null) { <div class="lfs-banner-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="lfs-banner-error">@TempData["Error"]</div> }
 
-<form asp-action="CreateCategory" method="post">
-    <input name="Name"
-           maxlength="100"
-           placeholder="Category name"
-           required />
+<div class="lfs-card mb-4">
+    <h2 class="h6 fw-bold mb-3">Create Category</h2>
+    <form asp-action="CreateCategory" method="post">
+        @Html.AntiForgeryToken()
+        <label class="lfs-field-label d-block mb-1">Category name</label>
+        <div class="d-flex flex-column flex-sm-row gap-2">
+            <input name="Name" maxlength="100" class="lfs-input" placeholder="e.g. Rice Meals" required />
+            <button type="submit" class="btn btn-lfs-primary px-4">Create</button>
+        </div>
+    </form>
+</div>
 
-    <button type="submit">Create</button>
-</form>
+<h2 class="lfs-section-title d-md-none">Existing Categories</h2>
+<div class="lfs-card d-none d-md-block">
+    <h2 class="h6 fw-bold mb-3">Existing Categories</h2>
+    @if (!Model.Any())
+    {
+        <p class="text-muted small mb-0">No categories created yet.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var category in Model)
+            {
+                <div class="d-flex align-items-center gap-2">
+                    <form asp-action="EditCategory" method="post" class="d-flex flex-grow-1 gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@category.Id" />
+                        <input name="Name" value="@category.Name" maxlength="100" class="lfs-input" required />
+                        <button type="submit" class="btn btn-lfs-primary px-3">Save</button>
+                    </form>
+                    <form asp-action="DeleteCategory" asp-route-id="@category.Id" method="post"
+                          class="lfs-confirm-delete"
+                          data-title="Delete this category?"
+                          data-message="Are you sure you want to delete this category? It will also be removed from stores using it.">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-lfs-danger px-3">Delete</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+</div>
 
-<hr />
-
-<h3>Existing Categories</h3>
-
-@foreach (var category in Model)
-{
-    <div>
-        <form asp-action="EditCategory" method="post">
-            <input type="hidden" name="Id" value="@category.Id" />
-
-            <input name="Name"
-                   value="@category.Name"
-                   maxlength="100"
-                   required />
-
-            <button type="submit">Save</button>
-        </form>
-
-        <form asp-action="DeleteCategory"
-              asp-route-id="@category.Id"
-              method="post"
-              onsubmit="return confirm('Delete this category? It will also be removed from stores using it.');">
-
-            <button type="submit">Delete</button>
-        </form>
-    </div>
-
-    <hr />
-}
+<div class="d-flex flex-column gap-3 d-md-none">
+    @foreach (var category in Model)
+    {
+        <div class="lfs-card p-3">
+            <form id="mob-edit-@category.Id" asp-action="EditCategory" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@category.Id" />
+                <input name="Name" value="@category.Name" maxlength="100" class="lfs-input mb-2" required />
+            </form>
+            <div class="d-flex gap-2">
+                <button type="submit" form="mob-edit-@category.Id" class="btn btn-lfs-primary flex-fill">Save</button>
+                <form asp-action="DeleteCategory" asp-route-id="@category.Id" method="post"
+                      class="lfs-confirm-delete flex-fill"
+                      data-title="Delete this category?"
+                      data-message="Are you sure you want to delete this category? It will also be removed from stores using it.">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-lfs-danger w-100">Delete</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>
