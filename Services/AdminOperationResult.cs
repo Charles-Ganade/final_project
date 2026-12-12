@@ -6,6 +6,7 @@ namespace final_project.Services
         NotFound,
         StoreNotPending,
         StoreNotApproved,
+        StoreNotSuspended,
         RejectionReasonRequired,
         ReasonTooLong,
         DuplicateCategoryName

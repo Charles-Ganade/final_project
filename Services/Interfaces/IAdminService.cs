@@ -6,6 +6,8 @@ namespace final_project.Services
     {
         Task<List<Store>> GetPendingStoresAsync();
 
+        Task<List<Store>> GetAllStoresAsync();
+
         Task<Store?> GetStoreDetailsAsync(string id);
 
         Task<AdminOperationResult> ApproveStoreAsync(
@@ -20,6 +22,10 @@ namespace final_project.Services
         Task<AdminOperationResult> SuspendStoreAsync(
             string id,
             string? reason,
+            string adminAccountId);
+
+        Task<AdminOperationResult> ReapproveStoreAsync(
+            string id,
             string adminAccountId);
 
         Task<List<Category>> GetCategoriesAsync();

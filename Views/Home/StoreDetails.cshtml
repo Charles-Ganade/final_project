@@ -14,7 +14,9 @@
     {
         <img src="@Model.CoverImageUrl" alt="@Model.Name" />
     }
-    else { <span>Cover photo</span> }
+    else {
+        <span>Cover photo</span>
+    }
 </div>
 
 <div class="row g-4 mb-5">
@@ -35,7 +37,9 @@
                 <strong style="color: var(--lfs-orange);">@Model.AverageRating.ToString("0.0") / 5</strong>
                 <span class="text-muted small">(@Model.RatingCount ratings)</span>
             }
-            else { <span class="text-muted small">No ratings yet</span> }
+            else { 
+                <span class="text-muted small">No ratings yet</span> 
+            }
         </div>
 
         @if (Model.Categories.Any())
@@ -92,7 +96,9 @@ else
                         {
                             <img src="@item.ImageUrl" alt="@item.Name" />
                         }
-                        else { <span>Item photo</span> }
+                        else {
+                            <span>Item photo</span>
+                        }
                     </div>
                     <div class="p-3 d-flex flex-column flex-grow-1">
                         <h3 class="h6 fw-bold mb-1">@item.Name</h3>
@@ -113,7 +119,9 @@ else
                     {
                         <img src="@item.ImageUrl" alt="@item.Name" />
                     }
-                    else { <span>Photo</span> }
+                    else {
+                        <span>Photo</span>
+                    }
                 </div>
                 <div class="flex-grow-1">
                     <div class="fw-bold small">@item.Name</div>
@@ -196,7 +204,9 @@ else
                         }
                         <div class="text-muted" style="font-size: 0.75rem;">
                             @rating.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")
-                            @if (rating.UpdatedAt.HasValue) { <span>(Edited)</span> }
+                            @if (rating.UpdatedAt.HasValue) {
+                                <span>(Edited)</span>
+                            }
                         </div>
                     </div>
                 }

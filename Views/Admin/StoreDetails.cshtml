@@ -79,8 +79,20 @@
                 </form>
             </div>
         }
+        @if (Model.ApprovalStatus == StoreApprovalStatus.Suspended)
+        {
+            <div class="lfs-card">
+                <h2 class="h6 fw-bold mb-3">Reapprove this store</h2>
+                @if (TempData["Error"] != null) { <div class="lfs-banner-error">@TempData["Error"]</div> }
+                <form asp-action="ReapproveStore" asp-route-id="@Model.AccountId" method="post">
+                    <button type="submit" class="btn btn-lfs-primary w-100">Reapprove Store</button>
+                </form>
+            </div>
+        }
     </div>
 </div>
+
+<h3>Review History</h3>
 
 <h2 class="lfs-section-title">Review History</h2>
 @if (!Model.Reviews.Any())

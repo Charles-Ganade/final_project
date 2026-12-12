@@ -22,6 +22,13 @@ namespace final_project.Services
                 .ToListAsync();
         }
 
+        public Task<List<Store>> GetAllStoresAsync()
+        {
+            return _context.Stores
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+        }
+
         public Task<Store?> GetStoreDetailsAsync(string id)
         {
             return _context.Stores
@@ -127,6 +134,34 @@ namespace final_project.Services
                 AdminAccountId = adminAccountId,
                 Action = StoreReviewAction.Suspended,
                 Reason = trimmedReason
+            });
+
+            await _context.SaveChangesAsync();
+            return AdminOperationResult.Succeeded;
+        }
+
+        public async Task<AdminOperationResult> ReapproveStoreAsync(
+            string id,
+            string adminAccountId)
+        {
+            var store = await _context.Stores.FindAsync(id);
+
+            if (store == null)
+                return AdminOperationResult.NotFound;
+
+            if (store.ApprovalStatus != StoreApprovalStatus.Suspended)
+                return AdminOperationResult.StoreNotSuspended;
+
+            store.ApprovalStatus = StoreApprovalStatus.Approved;
+            store.RejectionReason = null;
+            store.ReviewedAt = DateTime.UtcNow;
+            store.ReviewedByAccountId = adminAccountId;
+
+            _context.StoreReviews.Add(new StoreReview
+            {
+                StoreId = store.AccountId,
+                AdminAccountId = adminAccountId,
+                Action = StoreReviewAction.Approved
             });
 
             await _context.SaveChangesAsync();

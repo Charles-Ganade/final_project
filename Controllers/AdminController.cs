@@ -27,6 +27,12 @@ namespace final_project.Controllers
             return View(stores);
         }
 
+        public async Task<IActionResult> AllStores()
+        {
+            var stores = await _adminService.GetAllStoresAsync();
+            return View(stores);
+        }
+
         public IActionResult Index()
         {
             return View();
@@ -109,6 +115,23 @@ namespace final_project.Controllers
                 TempData["Error"] = "The reason cannot exceed 1000 characters.";
                 return RedirectToAction(nameof(StoreDetails), new { id });
             }
+
+            return RedirectToAction(nameof(StoreDetails), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReapproveStore(string id)
+        {
+            var result = await _adminService.ReapproveStoreAsync(
+                id,
+                _userManager.GetUserId(User)!);
+
+            if (result == AdminOperationResult.NotFound)
+                return NotFound();
+
+            if (result == AdminOperationResult.StoreNotSuspended)
+                return BadRequest("Only suspended stores can be reapproved.");
 
             return RedirectToAction(nameof(StoreDetails), new { id });
         }
