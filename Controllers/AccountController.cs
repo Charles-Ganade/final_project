@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using System.Text;
+using System;
 using final_project.Models.Enums;
 using final_project.Services;
 using final_project.ViewModels;
@@ -9,10 +12,14 @@ namespace final_project.Controllers
     public class AccountController : Controller
     {
         private readonly IAccountService _accountService;
+        private readonly IConfiguration _configuration;
 
-        public AccountController(IAccountService accountService)
+        public AccountController(
+            IAccountService accountService,
+            IConfiguration configuration)
         {
             _accountService = accountService;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -118,6 +125,120 @@ namespace final_project.Controllers
 
             throw new InvalidOperationException(
                 "Account service returned a successful login without an account kind.");
+        }
+
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult ForgotPassword()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(
+            ForgotPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var emailDeliveryAvailable = false;
+            var configuredOrigin = _configuration["PasswordReset:PublicOrigin"];
+
+            if (Uri.TryCreate(
+                    configuredOrigin,
+                    UriKind.Absolute,
+                    out var publicOrigin) &&
+                publicOrigin.Scheme == Uri.UriSchemeHttps)
+            {
+                emailDeliveryAvailable =
+                    await _accountService.RequestPasswordResetAsync(
+                        model.Email,
+                        token => Url.Action(
+                            nameof(ResetPassword),
+                            "Account",
+                            new { email = model.Email, token },
+                            protocol: publicOrigin.Scheme,
+                            host: publicOrigin.Authority) ??
+                        throw new InvalidOperationException(
+                            "Could not create a password reset link."));
+            }
+
+            var message =
+                "Password reset instructions sent successfully.";
+
+            TempData["PasswordResetMessage"] = message;
+
+            return RedirectToAction(nameof(Login));
+        }
+
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult ResetPassword(string? email, string? token)
+        {
+            if (string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(token))
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The password reset link is invalid or has expired.");
+                return View(new ResetPasswordViewModel());
+            }
+
+            return View(new ResetPasswordViewModel
+            {
+                Email = email,
+                Token = token
+            });
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(
+            ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            string token;
+
+            try
+            {
+                token = Encoding.UTF8.GetString(
+                    WebEncoders.Base64UrlDecode(model.Token));
+            }
+            catch (FormatException)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The password reset link is invalid or has expired.");
+                return View(model);
+            }
+
+            var result = await _accountService.ResetPasswordAsync(
+                model.Email,
+                token,
+                model.Password);
+
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        error.Code == "InvalidToken"
+                            ? "The password reset link is invalid or has expired."
+                            : error.Description);
+                }
+
+                return View(model);
+            }
+
+            TempData["PasswordResetMessage"] =
+                "Your password has been reset. You can now sign in.";
+            return RedirectToAction(nameof(Login));
         }
 
         [HttpPost]

@@ -10,6 +10,9 @@ using Microsoft.AspNetCore.Identity;
 using DotNetEnv;
 using final_project.Models.Enums;
 using final_project.Services;
+using Azure.Communication.Email;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Identity.UI.Services;
 
 Env.Load(Path.Combine(
     Directory.GetCurrentDirectory(),
@@ -73,6 +76,20 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
+
+builder.Services.AddOptions<AcsEmailOptions>()
+    .Bind(builder.Configuration.GetSection(AcsEmailOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddSingleton(sp => 
+    new EmailClient(sp.GetRequiredService<IOptions<AcsEmailOptions>>().Value.ConnectionString));
+
+builder.Services.AddTransient<IEmailSender, AzureEmailSender>();
+
+builder.Services
+    .Configure<DataProtectionTokenProviderOptions>(options =>
+        options.TokenLifespan = TimeSpan.FromHours(1));
 
 builder.Services
     .AddIdentity<Account, IdentityRole>(options =>
