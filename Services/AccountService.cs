@@ -1,8 +1,12 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
 using final_project.Data;
 using final_project.Models;
 using final_project.Models.Enums;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using System.Text.Encodings.Web;
 
 namespace final_project.Services
 {
@@ -12,17 +16,20 @@ namespace final_project.Services
         private readonly SignInManager<Account> _signInManager;
         private readonly ApplicationDbContext _context;
         private readonly ILogger<AccountService> _logger;
+        private readonly IEmailSender? _emailSender;
 
         public AccountService(
             UserManager<Account> userManager,
             SignInManager<Account> signInManager,
             ApplicationDbContext context,
-            ILogger<AccountService> logger)
+            ILogger<AccountService> logger,
+            IEmailSender? emailSender = null)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _context = context;
             _logger = logger;
+            _emailSender = emailSender;
         }
 
         public Task<IdentityResult> RegisterCustomerAsync(
@@ -140,6 +147,60 @@ namespace final_project.Services
         public Task LogoutAsync()
         {
             return _signInManager.SignOutAsync();
+        }
+
+        public async Task<bool> RequestPasswordResetAsync(
+            string email,
+            Func<string, string> createResetLink)
+        {
+            if (_emailSender == null)
+            {
+                _logger.LogInformation(
+                    "Password reset requested while email delivery is not configured.");
+                return false;
+            }
+
+            var account = await _userManager.FindByEmailAsync(email.Trim());
+
+            if (account == null || string.IsNullOrWhiteSpace(account.Email))
+                return true;
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(account);
+            var encodedToken = WebEncoders.Base64UrlEncode(
+                Encoding.UTF8.GetBytes(token));
+            var resetLink = createResetLink(encodedToken);
+            var message =
+                "<p>Use the link below to reset your password:</p>" +
+                $"<p><a href=\"{HtmlEncoder.Default.Encode(resetLink)}\">Reset your password</a></p>" +
+                "<p>If you did not request this, you can ignore this email.</p>";
+
+            await _emailSender.SendEmailAsync(
+                account.Email,
+                "Reset your password",
+                message);
+            return true;
+        }
+
+        public async Task<IdentityResult> ResetPasswordAsync(
+            string email,
+            string token,
+            string newPassword)
+        {
+            var account = await _userManager.FindByEmailAsync(email.Trim());
+
+            if (account == null)
+            {
+                return IdentityResult.Failed(new IdentityError
+                {
+                    Code = "InvalidToken",
+                    Description = "The password reset link is invalid or has expired."
+                });
+            }
+
+            return await _userManager.ResetPasswordAsync(
+                account,
+                token,
+                newPassword);
         }
 
         private async Task<IdentityResult> RegisterAccountAsync(

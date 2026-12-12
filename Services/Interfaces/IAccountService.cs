@@ -21,6 +21,15 @@ namespace final_project.Services
             string password,
             bool rememberMe);
 
+        Task<bool> RequestPasswordResetAsync(
+            string email,
+            Func<string, string> createResetLink);
+
+        Task<IdentityResult> ResetPasswordAsync(
+            string email,
+            string token,
+            string newPassword);
+
         Task LogoutAsync();
     }
 }
